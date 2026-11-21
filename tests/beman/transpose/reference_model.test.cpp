@@ -73,12 +73,18 @@ static_assert(
 
 // -- Member types ------------------------------------------------------------
 //
-// The two libraries disagree: optional<T&>::value_type is T, and
-// expected<T&, E>::value_type is T&. Code that reads `value_type` to find out
-// what a context holds gets a different answer from each.
+// `value_type` is what generic code names when it holds on to a value: a
+// local, a member, a container element. For a wrapper over T& it is T, so
+// that what such code materializes owns its storage. The reference is
+// `decltype(*x)`.
+//
+// The vendored beman.expected still gives expected<T&, E>::value_type as T&.
+// That is an error in beman.expected, not a second model, and is fixed
+// upstream in a change not yet merged. Until the pull that brings it, what
+// the error does here is recorded in reference_current_state.test.cpp, and
+// the assertion for `expected` that belongs beside this one is there.
 
 static_assert(std::is_same_v<bo::optional<int &>::value_type, int>);
-static_assert(std::is_same_v<be::expected<int &, int>::value_type, int &>);
 static_assert(std::is_same_v<be::expected<int, int &>::error_type, int &>);
 
 // -- Value-returning observers return values ---------------------------------

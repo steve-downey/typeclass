@@ -30,6 +30,9 @@ reference. The principles the rest of this plan leans on:
 - **Value-returning observers return values**, and `transform` wraps what the
   callable returns, a reference included.
 - **Comparison** is of referents.
+- **`value_type` is `T`.** It is what generic code names to hold on to a
+  value, and what it materializes must own its storage. The reference is
+  `decltype(*x)`.
 
 The statement of the model is `docs/reference-semantics.md` in beman.expected.
 It is not upstream yet; it will arrive under `vendor/expected/docs/` with a
@@ -56,7 +59,7 @@ P3200's proposed instance for `optional` already has behavior on
 | `fmap`, `bind` on `optional<int&>` | `f` gets `int&` | same |
 | `f` returns `int&` | result is `optional<int>`; member `transform` gives `optional<int&>` | [reference-result-wrapping](../transpose/decisions.md#reference-result-wrapping) |
 | `applicative<optional<int&>>.pure(lvalue)` | `optional<int>`, while `zero()` is `optional<int&>` | [reference-context-pure](../transpose/decisions.md#reference-context-pure) |
-| element of `optional<int&>` | `int`, from `value_type`; beman's `expected<int&, E>::value_type` is `int&` | [reference-element-reading](../transpose/decisions.md#reference-element-reading) |
+| element of `optional<int&>` | `int`, from `value_type`; `carrier_value` reads the template argument instead | [reference-element-reading](../transpose/decisions.md#reference-element-reading) |
 | `alt(optional<int&>, optional<int&>)` | no viable overload | [reference-disjunction-join](../transpose/decisions.md#reference-disjunction-join) |
 | `alt(optional<int&>, int&)` | no viable overload; a hard error before [soft-failure](#soft-failure) | same |
 | `eliminate` with arms returning `int&` | `int`; `std::visit` gives `int&` | [reference-result-wrapping](../transpose/decisions.md#reference-result-wrapping) |
@@ -192,9 +195,11 @@ of a copy, and child slots that hold a reference instead of a pointer.
 ### Stage 9 — [upstream](#upstream) {#upstream}
 
 Runs alongside the others. Send the carried CMake change to both upstreams.
-Report to beman.expected what this work finds in it; so far the `value_type`
-disagreement, the `= delete` message warnings on Clang 19 at C++23, and
-GCC 12.
+Report to beman.expected what this work finds in it; so far the `= delete`
+message warnings on Clang 19 at C++23, and GCC 12. `expected<T&, E>::value_type`
+as `T&` needs no report: it is a known error with a fix in progress upstream
+([vendored-defects](#vendored-defects)). What it does to a reader of
+`value_type` here is still worth sending, as evidence for why it is wrong.
 Pull from both, and keep `reference_model.test.cpp` current with what the
 instances actually rely on.
 
@@ -264,9 +269,7 @@ model, which does an instance assume?
 **Note:** The model's own notes list where the two differ: tagged
 construction of the value, binding to the contents of an owning wrapper,
 whether a dangling conversion is deleted or constrained away, the assignment
-overloads, and deleted overloads beyond the dangling case. This work adds
-`value_type`, which is `T` for `optional<T&>` and `T&` for `expected<T&, E>`.
-The notes hold that `optional` is the default and that most of the
+overloads, and deleted overloads beyond the dangling case. The notes hold that `optional` is the default and that most of the
 differences are not justified, and beman.expected has work in progress to
 align with it. An instance written against today's `expected` would have to
 be written twice.
@@ -277,6 +280,34 @@ be written twice.
   and arrives by a pull. `reference_model.test.cpp` asserts only agreed
   properties, plus the `value_type` disagreement, stated as one, so that the
   pull that removes it is noticed. Not a ruling.
+- 2026-11-20 — Correction (Steve): `value_type` is not one of the
+  disagreements. `expected<T&, E>::value_type` as `T&` is an error in
+  beman.expected, being fixed there, and the first draft of this entry was
+  wrong to list it as a difference between two models. It is removed from
+  the Note and tracked under [vendored-defects](#vendored-defects).
+  `reference_model.test.cpp` no longer asserts it. The correction is about
+  that one member. It is the outcome the proposed resolution expects, an
+  error fixed in beman.expected and taken by a pull, but the question
+  stays open for the differences still in the Note.
+
+### vendored-defects
+
+Not a question: the known errors in the vendored trees that this work has
+met, each with where its fix stands. A defect is not a design fork, so
+nothing here is decided by an instance and nothing here is worked around in
+the instances without saying so in this list. Remove an entry when the pull
+that fixes it lands.
+
+- **`expected<T&, E>::value_type` is `T&`; it is `T`** (Steve, 2026-11-20).
+  Fixed upstream by "Make `expected<T&, E>::value_type` `T`, as
+  `optional<T&>`'s is", on beman.expected's `ref-value-type` branch, not yet
+  merged. The fix also restates the `or_else` Mandates, which compared
+  `value_type` and so could no longer tell `expected<T, X>` from
+  `expected<T&, X>`. Recorded, with what it does to a reader of
+  `value_type`, in the vendored-defect block of
+  [`reference_current_state.test.cpp`](../../tests/beman/transpose/reference_current_state.test.cpp);
+  the pull that brings the fix fails that block. Bears on
+  [reference-element-reading](../transpose/decisions.md#reference-element-reading).
 
 ### lookup-result-reference
 

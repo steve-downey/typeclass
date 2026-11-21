@@ -4981,14 +4981,14 @@ and where is it read from?
 **Status:** OPEN 2026-11-20
 **Note:** Raised by stage
 [reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
-`applicative_value` reads `value_type`. The two models disagree about that
-member: `optional<T&>::value_type` is `T`, and `expected<T&, E>::value_type`
-is `T&` (`tests/beman/transpose/reference_model.test.cpp`). So the element of
-`optional<int&>` reads as `int` and the element of `expected<int&, E>` would
-read as `int&`, and the conformance probes, the traversal's context
-inference, and `monad`'s `element_type` all start from that reading.
-`carrier_value` in `expected.hpp` is a second reading, by pattern, and gives
-the template argument.
+`applicative_value` reads `value_type`, which in the model is `T` for a
+wrapper over `T&` (`tests/beman/transpose/reference_model.test.cpp`). So the
+element of `optional<int&>` reads as `int`, and the conformance probes, the
+traversal's context inference, and `monad`'s `element_type` all start from
+that reading. `carrier_value` in `expected.hpp` is a second reading, by
+pattern, and gives the template argument, which for a reference context is
+`T&`. The vendored beman.expected gives `expected<T&, E>::value_type` as
+`T&`. That is an error in beman.expected and not a second model; see the Log.
 **Log:**
 - 2026-11-20 — Raised by the probes behind the plan. *Proposed resolution:*
   the element is the decayed type in both, `T`, with `applicative_value`
@@ -4997,6 +4997,30 @@ the template argument.
   [reference-operand-constness](#reference-operand-constness). The
   disagreement between the two models goes back to beman.expected as a
   finding, whichever way this is decided. Not a ruling.
+- 2026-11-20 — Correction (Steve): `expected<T&, E>::value_type` being `T&`
+  is an error in beman.expected, and is being fixed there ("Make
+  `expected<T&, E>::value_type` `T`, as `optional<T&>`'s is", not yet merged
+  upstream). The entry above raised it as a disagreement between two models
+  and proposed working around it; it is neither a disagreement nor this
+  library's to work around, and the Note is restated accordingly. This is a
+  statement about the model, not a ruling on the question here.
+  *What it changes:* `value_type` is `T` in both families, so it can be
+  trusted, and the reason given above for specializing `applicative_value`
+  is gone. What is left of the question is the second reading:
+  `carrier_value` gives the template argument, `T&`, where `value_type`
+  gives `T`, and the two have to agree.
+  *Until the pull:* the vendored tree still has `T&`.
+  [`reference_current_state.test.cpp`](../../tests/beman/transpose/reference_current_state.test.cpp)
+  records it as a vendored defect, with what it does to a reader of
+  `value_type`: `applicative_value_t` is `int&`, not an object type, and
+  `declval` of it, which is how the conformance probes in `apply.hpp` and
+  `alternative.hpp` ask an instance about a value of the element type, is an
+  lvalue for `expected` and an rvalue for `optional`. That is evidence for
+  why `T&` is wrong, kept for the report upstream, and the pull that brings
+  the fix fails that block.
+  *Proposed resolution, revised:* the element is `value_type`, `T`, read
+  from the member; `carrier_value` is made to give the same answer. Not a
+  ruling.
 
 ---
 

@@ -8,7 +8,8 @@
 // points docs/coordination/reference-semantics-plan.md intends to move. Each
 // block names the question whose answer will change it. Editing this file is
 // ordinary work for the stage that answers the question: flip the block to
-// its post-ruling form first, watch it fail, then make it pass. When every
+// its post-ruling form first, watch it fail, then make it pass. One block
+// waits on a pull from upstream instead of a ruling, and says so. When every
 // block has been answered the file is deleted, and whatever is then permanent
 // moves to the tests of the instance it describes.
 //
@@ -217,6 +218,41 @@ static_assert(std::is_same_v<
               decltype(std::visit(reference_arms{},
                                   std::declval<std::variant<int, double> &>())),
               int &>);
+
+// -- vendored defect: expected<T&, E>::value_type ---------------------------
+//
+// Not a question. `value_type` of a wrapper over `T&` is `T`
+// (reference_model.test.cpp), and the vendored beman.expected gives `T&`.
+// That is an error in beman.expected, fixed upstream by "Make
+// expected<T&, E>::value_type T, as optional<T&>'s is", not yet merged. The
+// pull that brings the fix fails this block. It is then deleted, and its
+// first line, with `int` for `int &`, joins the `optional` one in
+// reference_model.test.cpp.
+//
+// The rest is what the error does to code that reads `value_type` for the
+// element, kept for the report upstream. The element stops being an object
+// type, so nothing meant to hold one can; and the probe that asks an instance
+// about "a value of the element type" asks with an lvalue for one family and
+// with an rvalue for the other.
+
+static_assert(std::is_same_v<be::expected<int &, int>::value_type, int &>);
+
+static_assert(
+    std::is_same_v<bt::applicative_value_t<be::expected<int &, int>>, int &>);
+static_assert(
+    !std::is_object_v<bt::applicative_value_t<be::expected<int &, int>>>);
+static_assert(std::is_same_v<decltype(std::declval<bt::applicative_value_t<
+                                          be::expected<int &, int>>>()),
+                             int &>);
+
+// Control: the same readings of the model that has it right.
+static_assert(
+    std::is_same_v<bt::applicative_value_t<bo::optional<int &>>, int>);
+static_assert(std::is_object_v<bt::applicative_value_t<bo::optional<int &>>>);
+static_assert(
+    std::is_same_v<
+        decltype(std::declval<bt::applicative_value_t<bo::optional<int &>>>()),
+        int &&>);
 
 // -- docs/transpose/decisions.md#context-family-keying ----------------------
 //

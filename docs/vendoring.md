@@ -100,3 +100,10 @@ Recorded as open questions in the
 - The vendored libraries have their own toolchain floors, and
   `beman.expected` is not tested on MSVC upstream
   ([vendored-toolchain-floor](coordination/reference-semantics-plan.md#vendored-toolchain-floor)).
+
+Known errors in the vendored code, as distinct from costs of vendoring it, are
+listed with where their fixes stand under
+[vendored-defects](coordination/reference-semantics-plan.md#vendored-defects).
+Each has a block in
+[`reference_current_state.test.cpp`](../tests/beman/transpose/reference_current_state.test.cpp)
+that the pull bringing its fix will fail.
