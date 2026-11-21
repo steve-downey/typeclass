@@ -70,13 +70,17 @@ endif()
 include(infra/cmake/beman-install-library.cmake)
 beman_install_library(beman.optional TARGETS beman.optional)
 
-# Coverage
-configure_file("cmake/gcovr.cfg.in" gcovr.cfg @ONLY)
+# Coverage. Only for a top-level build: target names are global, so a project
+# that takes this one in by add_subdirectory or FetchContent, beside another
+# with the same target, could not otherwise configure.
+if(PROJECT_IS_TOP_LEVEL)
+    configure_file("cmake/gcovr.cfg.in" gcovr.cfg @ONLY)
 
-add_custom_target(
-    process_coverage
-    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-    COMMENT "Running gcovr to process coverage results"
-    COMMAND mkdir -p coverage
-    COMMAND gcovr --config gcovr.cfg .
-)
+    add_custom_target(
+        process_coverage
+        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+        COMMENT "Running gcovr to process coverage results"
+        COMMAND mkdir -p coverage
+        COMMAND gcovr --config gcovr.cfg .
+    )
+endif()
