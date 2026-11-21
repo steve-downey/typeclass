@@ -145,6 +145,12 @@ references is decided here: where a reference reaches an instance, it does
 what the std instance does today, and the current-state file says what that
 is.
 
+The two families are the first two of an open set: a wrapper the library
+has never heard of comes in the same way, by an adaptation its programmer
+supplies, and never by a conversion (Steve, 2026-11-21; there will be none
+between the beman and std wrappers either). So what this stage builds is the
+extension point, and the beman and std instances are its first two uses.
+
 The instance tests run over both families. They are 1,091 uses of the std
 types today; the tests become templates over the family, or typed test cases,
 before the second family is added, so that the second family is a list entry

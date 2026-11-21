@@ -4880,6 +4880,47 @@ mixing point, where `rebind_grade` today makes a `std::expected`.
   supply to be read, a shape, a declared opt-in, or a whole instance; and
   that it is read in place, through `has_value`, `*` and `error`, with only
   the result constructed, so that mixing costs no copy of an operand.
+- 2026-11-21 — Ruling (Steve), on one part: there will be no converting
+  constructors between the beman wrappers and the std ones, in
+  beman.optional or in beman.expected. The beman types exist to be exactly
+  the interface of the std types, in another namespace, and a conversion to
+  a second family is not in that interface. With it, the principle the rest
+  has to meet: this library works in terms of `beman::optional` and
+  `beman::expected`, and under open for extension it has to work with a
+  wrapper it has never heard of, the example given being a `bsl::optional`
+  in the interface of a `bsl` container, by an adaptation and not by an
+  implicit conversion.
+  *Reading, mine, to be confirmed:* the adaptation is supplied by the
+  programmer for a wrapper the library cannot name, and may be supplied by
+  the library for one it can, which is `std`.
+  *What it does to the question:* `std` and beman were never the two
+  families. They are the first two of an open set, and the parameter that
+  lets one implementation serve both is the same thing a programmer with a
+  third has to be able to write. The template template parameter proposed
+  in the first entry was an internal device; it is replaced by an extension
+  point.
+  *Proposed resolution, revised:* the adaptation is a typeclass object in
+  the library's own pattern, a lookup variable keyed on the wrapper, that
+  says how to read one (`has_value`, the value, and for an expected-like
+  the error) and how to make one (the wrapper over another type, empty,
+  holding a value, holding an error). The library supplies it for the beman
+  types and for `std`, and supplies a ready-made one for any wrapper with
+  `std`'s interface, so that the programmer with a `bsl::optional` writes
+  one declaration and the programmer with something stranger writes a small
+  struct. Registering the adaptation is what gives a wrapper every instance.
+  Operands are read in place through it and never converted. When every
+  operand of a call is of one family the result is of that family, made by
+  its adaptation; when they are of more than one, the result is ours. A
+  sketch outside the tree, with a `std`-shaped foreign optional and one
+  that is nothing like `std`, gives those result types in either operand
+  order, with no copy or move of an operand's value. Not a ruling.
+  *Still open under it:* whether a call all of one foreign family should
+  answer in that family at all, or always in ours, which needs only the
+  reading half of the adaptation; what the library does when it must make a
+  wrapper in a family whose construction it does not understand, an
+  allocator-aware one above all, where "the default allocator" is a wrong
+  answer nobody chose; and what the result is when a ruling calls for a
+  reference context and the family has none, as `std::expected` has not.
 
 ---
 
@@ -5182,3 +5223,10 @@ conforming Traversable must be able to traverse into.
   beman type becomes the standard one. `find_first` on a `std::vector<int>`
   is `std::optional<int>` today, and `fallible(42)` is
   `std::expected<int, error_set<>>`.
+- 2026-11-21 — The conversion that would have softened this is ruled out
+  ([context-family-keying](#context-family-keying)), so the cost above
+  stands as measured: a caller holding a `std::optional` cannot receive a
+  beman one without writing the cases out. The same ruling says the library
+  works in terms of the beman types. Whether that reaches the signatures
+  listed in the Note, or stops at what the library does inside them, is
+  still the question here.
