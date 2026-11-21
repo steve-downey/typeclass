@@ -33,6 +33,7 @@ set(transpose_tests
     simd_lanes
     zip_list
     probe_harness
+    reference_current_state
     reference_model
 )
 
