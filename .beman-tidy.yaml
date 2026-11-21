@@ -27,6 +27,9 @@ ignored_paths:
   - infra/
   # Vendored MPark.WG21, maintained upstream.
   - papers/wg21/
+  # Vendored beman.optional and beman.expected, maintained upstream; see
+  # docs/vendoring.md.
+  - vendor/
   # The coherence skill is agent configuration, not documentation.
   - .claude/
   # Local build and environment state; absent in CI.
