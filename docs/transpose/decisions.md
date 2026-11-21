@@ -4825,3 +4825,280 @@ definitions. The standard has one order, so the paper is unaffected.
   sort by a different name on GCC than before -- nothing nests one, and the
   goldens are byte-identical; and specgen renders the synopsis without the
   inline namespace, so the wording does not see it.
+
+---
+
+## context-family-keying
+
+**Question:** How does one implementation of an instance serve two families
+of the same shape -- `std::optional` and `beman::optional::optional`,
+`std::expected` and `beman::expected::expected` -- and what happens when an
+operation is handed operands from both?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[beman-instances](../coordination/reference-semantics-plan.md#beman-instances).
+The instances are keyed on the std templates by pattern, and so is everything
+they are built from: `detail::is_optional_v`, `is_expected_v`,
+`detail::is_failure_carrier`, `carrier_value`, `grade_of`, and every
+`rebind_grade` specialization, which all *produce* `std::expected`. The beman
+types therefore have no instance of anything
+(`tests/beman/transpose/reference_current_state.test.cpp`), and
+`beman::expected::expected` is not a graded context. Both families are wanted:
+the std instances are what P3200 proposes, and the beman types are the only
+place `expected<T&, E>` exists.
+Three things have to be said. *The key:* a template template parameter on the
+implementation, a concept that both families satisfy, or two copies. *The
+wording:* the instance headers are specgen inputs
+([wording-generation](#wording-generation)), and the paper shows `optional`
+and `expected` and no family. *Mixing:* which family a result is in when the
+operands disagree, or when the library has to make one from a bare value at a
+mixing point, where `rebind_grade` today makes a `std::expected`.
+**Log:**
+- 2026-11-20 — Raised while vendoring beman.optional and beman.expected
+  (`docs/vendoring.md`). *Proposed resolution:* parameterize each
+  implementation on the family, as a template template parameter together with
+  the tags that go with it (`nullopt`, `in_place`, `unexpect`, `unexpected`),
+  and register it once per family. The object's own family is the family of
+  everything it produces, including what it makes from a bare operand.
+  Operands from two families in one call are ill-formed; converting is the
+  caller's, with the wrapper's own converting constructor. The wording keeps
+  naming `optional` and `expected`, which is what it means. Not a ruling.
+
+---
+
+## reference-operand-constness
+
+**Question:** What does an instance hand a callable for an operand that holds
+a reference: the referent as the wrapper yields it, or a `const` view of it?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
+[operand-value-category](#operand-value-category) decided that an lvalue
+operand's value reaches the callable as a `const` lvalue, whether or not the
+operand is `const`, because anything else "hands `function` a mutable
+reference into the caller's operand". `detail::contained_ref_t` implements
+that by adding `const` to whatever `*operand` is. For an operand that owns its
+value that is the right reading. For `optional<T&>` the referent is not in the
+operand, and the model's `const` is shallow: `*o` is `T&` on a `const`
+wrapper, and deep `const` is spelled `optional<const T&>`.
+Measured on `std::optional<int&>`, libstdc++ 16 at C++26, and pinned in
+`tests/beman/transpose/reference_current_state.test.cpp`. One referent, three
+answers:
+
+| operation | operand | callable receives |
+| --------- | ------- | ----------------- |
+| `invoke` | lvalue | `const int&` |
+| `invoke` | rvalue | `int&` |
+| `fmap`, `bind` | `const` lvalue | `int&` |
+
+The first row is the rule applied. The second is the model's shallow value
+category arriving through `decltype(*std::declval<OPERAND>())`. The third is
+`const VALUE_TYPE&` with `VALUE_TYPE = int&`, which collapses.
+**Log:**
+- 2026-11-20 — Raised by the probes behind the plan. *Proposed resolution:*
+  the callable receives what the wrapper yields, `T&`, in every category and
+  from every operation. The existing rule is kept and restated as what it was
+  for: an operand that owns its value presents it `const` unless the operand
+  is an rvalue. Whether an operand owns its value is read from the wrapper,
+  not from a list of types: it does when `*std::as_const(operand)` and
+  `*operand` differ in type, or `*std::move(operand)` is an rvalue. Not a
+  ruling.
+
+---
+
+## reference-result-wrapping
+
+**Question:** When a callable returns an lvalue reference, is the result a
+context over the value or over the reference?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
+Every instance decays: `invoke`, `fmap` and `pure` build
+`optional<remove_cvref_t<R>>`, `detail::expected_result` and `bind_result_t`
+do the same, and `detail::holdable_value` is defined on the decayed type. The
+model does not: `transform` wraps what the callable returns, so a callable
+returning `U&` yields `optional<U&>` or `expected<U&, E>`, and on libstdc++ 16
+`std::optional<int>::transform` already does. So the typeclass verb and the
+member disagree today on one standard type, with one callable
+(`tests/beman/transpose/reference_current_state.test.cpp`).
+Keeping the reference has a cost the decay does not. A callable that returns
+a reference into its argument, applied to an rvalue operand, yields a context
+bound into a temporary. The member has the same hazard and accepts it. It
+also changes a deduced type for code that compiles today, which
+[grading-footprint](#grading-footprint) treated as the thing never to do, and
+it cannot be a property of one instance: `vector<U&>` and `array<U&, N>` do
+not exist, so `sequence` and `array` have to decay whatever is decided here.
+**Log:**
+- 2026-11-20 — Raised by the probes behind the plan. *Proposed resolution:*
+  none offered as settled. The two coherent answers are (a) decay everywhere,
+  as now, and say in the paper that `invoke` is not `transform`: it produces
+  values, and a caller who wants a reference result returns
+  `reference_wrapper` or uses the member; (b) wrap what the callable returns
+  wherever the context can hold a reference, which matches the member and
+  makes the result depend on the context. (a) keeps every golden and every
+  instance uniform. (b) is what the model's own principles say. The
+  recommendation, weakly held, is (a) for `invoke`, `fmap` and `pure`, with
+  the reference-preserving reading available only where the caller names a
+  reference context as the target. Steve's call; it is a paper-surface
+  decision for P3200.
+- 2026-11-20 — The same decay is in `eliminate`: arms that all return
+  `int&` join to `int`, where `std::visit` over the same arms returns `int&`.
+  Pinned beside the rest. Whatever is decided here is decided for the join of
+  arms too.
+
+---
+
+## reference-context-pure
+
+**Question:** What does `pure` yield on the object over a reference context?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
+`applicative<optional<T&>>.pure(lvalue)` yields `optional<T>`: not the
+object's own context. `zero()` on the same object yields `optional<T&>`. The
+conformance concepts ask an object for `pure(declval<element>)` and compose
+the result with operands of the object's context, so an object whose `pure`
+leaves its context is conforming only by the accident that the instances
+ignore which object they were reached through. The model has an opinion on
+the other reading too: nothing constructs a value through a reference
+wrapper, `make_optional` rejects reference types, and binding `pure`'s
+argument would dangle for every rvalue.
+**Log:**
+- 2026-11-20 — Raised by the probes behind the plan. *Proposed resolution:*
+  `pure` always yields an owning context, by copy, and the paper says so:
+  `pure` makes a value, and a reference context is entered by constructing
+  one. The round trip the framework relies on is then stated between the
+  reference context and its owning counterpart, which is the model's
+  conversion to an owning wrapper. Depends on
+  [reference-result-wrapping](#reference-result-wrapping). Not a ruling.
+
+---
+
+## reference-element-reading
+
+**Question:** What is the element type of a context that holds a reference,
+and where is it read from?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
+`applicative_value` reads `value_type`. The two models disagree about that
+member: `optional<T&>::value_type` is `T`, and `expected<T&, E>::value_type`
+is `T&` (`tests/beman/transpose/reference_model.test.cpp`). So the element of
+`optional<int&>` reads as `int` and the element of `expected<int&, E>` would
+read as `int&`, and the conformance probes, the traversal's context
+inference, and `monad`'s `element_type` all start from that reading.
+`carrier_value` in `expected.hpp` is a second reading, by pattern, and gives
+the template argument.
+**Log:**
+- 2026-11-20 — Raised by the probes behind the plan. *Proposed resolution:*
+  the element is the decayed type in both, `T`, with `applicative_value`
+  specialized for the reference forms instead of trusting `value_type`. What
+  an operation hands a callable is a separate fact, answered by
+  [reference-operand-constness](#reference-operand-constness). The
+  disagreement between the two models goes back to beman.expected as a
+  finding, whichever way this is decided. Not a ruling.
+
+---
+
+## reference-disjunction-join
+
+**Question:** What is the join of a disjunction whose operands contribute
+references?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
+[alternative-disjunction-semantics](#alternative-disjunction-semantics)
+defines the join over value types: the one type when the operands agree,
+`std::variant` of the distinct types otherwise. With reference operands,
+`alt(optional<int&>&, optional<int&>&)` has no viable overload, and
+`alt(optional<int&>&, int&)` is a hard error from inside `std::variant`, which
+has no reference alternatives. The second is a defect whatever is decided: a
+call that cannot be made has to be a call that does not match.
+**Log:**
+- 2026-11-20 — Raised by the probes behind the plan. *Proposed resolution:*
+  references that agree join to the reference, so `alt` of two `optional<T&>`
+  is an `optional<T&>` and `alt(optional<T&>, T&)` is a `T&`. A reference and
+  a value of the same type join to the value, by copy. References to
+  different types follow the value rule on the decayed types, by copy, until
+  `variant` has reference alternatives. The hard error is repaired first, by
+  stage [soft-failure](../coordination/reference-semantics-plan.md#soft-failure),
+  without waiting for this. Not a ruling.
+- 2026-11-20 — Repaired by stage
+  [soft-failure](../coordination/reference-semantics-plan.md#soft-failure).
+  `detail::joins_into` asks first whether the join can be formed
+  (`detail::join_formable_v`), so a join that would be a `variant` with a
+  reference alternative is an unsatisfied constraint. The disjunction over
+  `expected` uses the same concept. The question itself is still open.
+
+---
+
+## reference-traversal-result
+
+**Question:** What does a traversal produce when the context it traverses
+into holds references?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
+`transpose(vector<optional<T&>>)` would be an `optional<vector<T&>>`, and
+there is no such type. Today neither it nor `traverse` with a function into
+`optional<T&>` is callable. The failure is soft, which is right, but the case
+is the ordinary one for a lookup that returns `optional<T&>`: look up every
+key, succeed if all are present.
+**Log:**
+- 2026-11-20 — Raised by the probes behind the plan. *Proposed resolution:*
+  the traversal collects by copy into `optional<vector<T>>`. Collecting into a
+  structure that owns its elements is the model's conversion to an owning
+  wrapper, which copies the referent and never moves from it, even from an
+  rvalue. A caller who wants the references writes the function to return
+  `optional<reference_wrapper<T>>`. Not a ruling.
+
+---
+
+## reference-error-grade
+
+**Question:** What grade does a context with a reference error alternative
+declare, and may an `error_set` have a reference member?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
+`expected<T, E&>` exists only in beman.expected, where `error()` on it yields
+`E&` at every value category. `grade_of` on it would be the singleton
+`error_set<E&>`. `error_set_of` stores a `std::tuple<std::optional<E>...>` of
+witnesses, widens by constructing one alternative from another, and is
+ordered by type name, so `E` and `E&` would be two members.
+**Log:**
+- 2026-11-20 — Raised while writing the plan; no probe yet, since the
+  instances do not exist for the type. *Proposed resolution:* a grade is a set
+  of types an operation can fail with, and `E&` fails with an `E`: the grade
+  of `expected<T, E&>` is `error_set<E>`, an `error_set` has no reference
+  members, and a mixing point copies the referent into the joined carrier.
+  The same-alternative cores still carry `E&` verbatim, as the lazy carrier
+  spelling carries any alternative. Not a ruling.
+
+---
+
+## library-made-context
+
+**Question:** Where the library itself has to produce an `optional` or an
+`expected` that no operand supplied, which family does it produce?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[internal-family](../coordination/reference-semantics-plan.md#internal-family).
+The direction is given: internally the library uses the beman types, so that
+it is always exercising the reference model (Steve, 2026-11-20). What is open
+is how far "internally" reaches, because several of these are signatures.
+Internal only, and uncontroversial: the accumulators in `expected.hpp`,
+`error_set.hpp` and `typeclass_tree_adapters`, the witness slots of
+`error_set_of`, `zip_list`'s length helpers. Public, and each a change a user
+can see: `first_monoid<T>::value_type` and `find_first`'s return type;
+`error_set_of::witness()`, which returns `const std::optional<E>&` and could
+return `optional<const E&>`; `fallible`, `collapse` and `recover`, which take
+and return `std::expected`; `zip_list<T>::repeated`; and the probe context in
+`traversable_impl`, `applicative<std::optional<...>>`, which decides what a
+conforming Traversable must be able to traverse into.
+**Log:**
+- 2026-11-20 — Raised by the audit behind the plan. *Proposed resolution:*
+  internal uses move without ceremony. A public signature moves when it gains
+  something from the reference model, which `witness()` and `find_first` do
+  and `fallible` does not, and each such move is listed in the plan and
+  reflected in the paper that owns the signature. Not a ruling.
