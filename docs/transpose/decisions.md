@@ -4863,6 +4863,23 @@ mixing point, where `rebind_grade` today makes a `std::expected`.
   Operands from two families in one call are ill-formed; converting is the
   caller's, with the wrapper's own converting constructor. The wording keeps
   naming `optional` and `expected`, which is what it means. Not a ruling.
+- 2026-11-20 — Direction (Steve), on reading the first entry; not yet a
+  ruling. In the proposal there is one `optional` and one `expected`, the
+  ones the library makes, and beman's stand for them until they are the
+  standard's. The case that outlives the two families is extension: an API
+  that returns some other expected-like. The answer wanted is how such an
+  operand is pulled into ours, not how the caller is made to convert it.
+  *Measured the same day:* there is no conversion between
+  `std::optional<int>` and `beman::optional::optional<int>`, or between the
+  two `expected<int, int>`, in either direction, implicit or explicit. So
+  "converting is the caller's", in the entry above, means writing the three
+  cases by hand at each call, and that proposal is withdrawn.
+  *What the question becomes:* the family of a result when the operands are
+  of more than one; whether the answer may depend on operand order, which
+  today keys the lookup on the first; what a foreign expected-like has to
+  supply to be read, a shape, a declared opt-in, or a whole instance; and
+  that it is read in place, through `has_value`, `*` and `error`, with only
+  the result constructed, so that mixing costs no copy of an operand.
 
 ---
 
@@ -4903,6 +4920,17 @@ category arriving through `decltype(*std::declval<OPERAND>())`. The third is
   not from a list of types: it does when `*std::as_const(operand)` and
   `*operand` differ in type, or `*std::move(operand)` is an rvalue. Not a
   ruling.
+- 2026-11-20 — Measured for the cases that would be worst, on
+  `std::optional<std::string&>`, GCC 16. An rvalue operand does not give up
+  its referent: `invoke` with a by-value callable, `invoke` with a
+  forwarding one, and `bind` with a forwarding one each leave the referent
+  intact, and the same forwarding callable on an rvalue
+  `std::optional<std::string>` moves from the value, as it should. So no
+  operation hands a reference operand's referent on as an rvalue today, and
+  whatever is decided has to keep that. `fmap` on a `const
+  std::optional<int&>` with a callable taking `int&` compiles and writes
+  through; that is the model's shallow `const` and not this library's to
+  change.
 
 ---
 
@@ -4945,6 +4973,27 @@ not exist, so `sequence` and `array` have to decay whatever is decided here.
   `int&` join to `int`, where `std::visit` over the same arms returns `int&`.
   Pinned beside the rest. Whatever is decided here is decided for the join of
   arms too.
+- 2026-11-20 — Three costs of the decay, measured on GCC 16, none of them
+  visible at the call. `fmap(&employee::name, e)` on an lvalue
+  `std::optional<employee>` is `std::optional<std::string>`, a copy of the
+  string, where `e.transform(&employee::name)` is
+  `std::optional<std::string&>`. A write through the result of `fmap` with a
+  callable returning `std::string&` on `std::optional<employee&>` changes
+  the copy and leaves the referent as it was; the same write through the
+  result of `transform` changes the referent. A callable returning a
+  reference to a type that cannot be copied (`std::mutex&`) is a hard error
+  from inside `optional.hpp`, not a call that does not match, because
+  `holdable_value` asks about the decayed type and not about constructing it
+  from the reference. That last is a soft-failure defect whichever way the
+  question goes. And the cost of keeping, measured the same way: an rvalue
+  `std::optional<employee>` with a callable `const employee&` to
+  `const std::string&` gives `std::optional<const std::string&>` from
+  `transform`, bound into the temporary, and compiles without a diagnostic.
+  A third answer is therefore on the table beside (a) and (b): (c) keep the
+  reference, and make a reference result ill-formed when an operand is an
+  rvalue that owns its value, as the model deletes its own dangling
+  overloads. It rejects some code that is safe, a callable returning a
+  reference to something outside its argument. Not a ruling.
 
 ---
 
@@ -5126,3 +5175,10 @@ conforming Traversable must be able to traverse into.
   something from the reference model, which `witness()` and `find_first` do
   and `fallible` does not, and each such move is listed in the plan and
   reflected in the paper that owns the signature. Not a ruling.
+- 2026-11-20 — Measured: with no conversion between the families
+  ([context-family-keying](#context-family-keying)), a public signature that
+  moves to a beman type stops compiling at every caller that declares a
+  `std::optional` or `std::expected` to receive it, and moves back when the
+  beman type becomes the standard one. `find_first` on a `std::vector<int>`
+  is `std::optional<int>` today, and `fallible(42)` is
+  `std::expected<int, error_set<>>`.
