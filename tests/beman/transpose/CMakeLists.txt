@@ -33,6 +33,7 @@ set(transpose_tests
     simd_lanes
     zip_list
     probe_harness
+    reference_model
 )
 
 # The simd test self-gates on C++26 + <simd>; only build it when the header
