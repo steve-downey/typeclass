@@ -175,6 +175,24 @@ inline constexpr bool error_set_names_distinct_v =
 template <class T, class... ERRORS>
 inline constexpr bool error_set_has_v = (std::is_same_v<T, ERRORS> || ...);
 
+/// Whether every type in NARROWER_LIST, a `detail::type_list`, is one of
+/// ERRORS. This exists only for MSVC 19.52, which rejects an out-of-line
+/// constraint that folds over the member template's pack with the class's
+/// pack expanded inside it, `(error_set_has_v<NARROWER, ERRORS...> && ...)`:
+/// the widening constructor then never matches. Doing the fold here, where
+/// only this template's own packs are in scope, is accepted. MSVC 19.51, GCC
+/// and Clang accept both spellings. It is `\omit`ted rather than exposed: a
+/// compiler accommodation is not part of the specification, and the
+/// constructor's Constraints state the membership in prose.
+//! \omit
+template <class NARROWER_LIST, class... ERRORS>
+inline constexpr bool error_set_includes_v = false;
+
+template <class... NARROWER, class... ERRORS>
+inline constexpr bool
+    error_set_includes_v<detail::type_list<NARROWER...>, ERRORS...> =
+        (error_set_has_v<NARROWER, ERRORS...> && ...);
+
 /// Whether every one of TYPES copies without throwing. Exposition-only, as
 /// `error_set_has_v` is, and for a second reason: an exception specification
 /// that folds over the class's pack directly is one MSVC fails to match
@@ -248,7 +266,7 @@ class error_set_of {
         requires(sizeof...(NARROWER) > 0) &&
                 (!std::is_same_v<error_set_of<NARROWER...>,
                                  error_set_of<ERRORS...>>) &&
-                (error_set_has_v<NARROWER, ERRORS...> && ...)
+                error_set_includes_v<detail::type_list<NARROWER...>, ERRORS...>
     constexpr error_set_of(const error_set_of<NARROWER...> &narrower) noexcept(
         error_set_nothrow_copy_v<NARROWER...> &&
         error_set_nothrow_move_v<ERRORS...>); /// NOLINT(*-explicit-*)
@@ -353,7 +371,7 @@ constexpr error_set_of<ERRORS...>::error_set_of(ERROR &&error) noexcept(
 //! of its alternatives is an alternative of `*this`.
 //! \covers sizeof...(NARROWER) > 0
 //! \covers !is_same_v<error_set_of<NARROWER...>, error_set_of<ERRORS...>>
-//! \covers (error-set-has-v<NARROWER, ERRORS...> && ...)
+//! \covers error_set_includes_v<type-list<NARROWER...>, ERRORS...>
 //! \effects Constructs a value witnessing exactly what `narrower` witnesses.
 //! Slots for alternatives `NARROWER` cannot name are empty.
 //! \remarks This is subsumption, and widening along inclusion is the only
@@ -367,7 +385,7 @@ template <class... NARROWER>
     requires(sizeof...(NARROWER) > 0) &&
             (!std::is_same_v<error_set_of<NARROWER...>,
                              error_set_of<ERRORS...>>) &&
-            (error_set_has_v<NARROWER, ERRORS...> && ...)
+            error_set_includes_v<detail::type_list<NARROWER...>, ERRORS...>
 constexpr error_set_of<ERRORS...>::error_set_of(
     const error_set_of<NARROWER...>
         &narrower) noexcept(error_set_nothrow_copy_v<NARROWER...> &&
