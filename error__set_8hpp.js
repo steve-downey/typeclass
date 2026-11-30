@@ -27,6 +27,7 @@ var error__set_8hpp =
     [ "fallible", "error__set_8hpp.html#aad3bdd02593e3247e0bd539ba3a91fbb", null ],
     [ "fallible", "error__set_8hpp.html#abb930abf9a4a89e1b240ab863de4a0cf", null ],
     [ "error_set_has_v", "error__set_8hpp.html#ade3631f268202950545c59575d3354ca", null ],
+    [ "error_set_includes_v", "error__set_8hpp.html#af5edb67e438b417be52094fa81899a59", null ],
     [ "error_set_nothrow_copy_v", "error__set_8hpp.html#ae463752a1cbc0a8ac67962a6165c94ee", null ],
     [ "error_set_nothrow_move_v", "error__set_8hpp.html#ad4bb4eefa708c3b35f19e164b9ec034d", null ],
     [ "error_set_nothrow_invocable_v", "error__set_8hpp.html#a332895d834b75315e890a1b40d36bf6c", null ],

@@ -184,6 +184,7 @@ var namespacebeman_1_1transpose =
     [ "always_false_v", "namespacebeman_1_1transpose.html#a57523cd1313746fafbc916065b03ef75", null ],
     [ "has_instance_v", "namespacebeman_1_1transpose.html#a1a4d7b1a15f9b55cb0970912130ddfff", null ],
     [ "error_set_has_v", "namespacebeman_1_1transpose.html#ade3631f268202950545c59575d3354ca", null ],
+    [ "error_set_includes_v", "namespacebeman_1_1transpose.html#af5edb67e438b417be52094fa81899a59", null ],
     [ "error_set_nothrow_copy_v", "namespacebeman_1_1transpose.html#ae463752a1cbc0a8ac67962a6165c94ee", null ],
     [ "error_set_nothrow_move_v", "namespacebeman_1_1transpose.html#ad4bb4eefa708c3b35f19e164b9ec034d", null ],
     [ "error_set_nothrow_invocable_v", "namespacebeman_1_1transpose.html#a332895d834b75315e890a1b40d36bf6c", null ],

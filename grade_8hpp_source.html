@@ -232,26 +232,26 @@ $(document).ready(function(){initNavTree('grade_8hpp_source.html',''); initResiz
 <div class="line"><a id="l00217" name="l00217"></a><span class="lineno">  217</span> </div>
 <div class="line"><a id="l00218" name="l00218"></a><span class="lineno">  218</span><span class="comment">// \rSec3[transpose.grade.subsume]{Subsumption}</span></div>
 <div class="line"><a id="l00219" name="l00219"></a><span class="lineno">  219</span> </div>
-<div class="line"><a id="l00234" name="l00234"></a><span class="lineno">  234</span><span class="keyword">template</span> &lt;<span class="keyword">class</span> TARGET_GRADE, <span class="keyword">class</span> CARRIER&gt;</div>
-<div class="line"><a id="l00235" name="l00235"></a><span class="lineno">  235</span>    <span class="keyword">requires</span> grade_semilattice&lt;TARGET_GRADE&gt; &amp;&amp;</div>
-<div class="line"><a id="l00236" name="l00236"></a><span class="lineno">  236</span>             (std::is_same_v&lt;grade_of_t&lt;std::remove_cvref_t&lt;CARRIER&gt;&gt;,</div>
-<div class="line"><a id="l00237" name="l00237"></a><span class="lineno">  237</span>                             unit_grade&gt; ||</div>
-<div class="line"><a id="l00238" name="l00238"></a><span class="lineno">  238</span>              grade_subsumes_v&lt;grade_of_t&lt;std::remove_cvref_t&lt;CARRIER&gt;&gt;,</div>
-<div class="line"><a id="l00239" name="l00239"></a><span class="lineno">  239</span>                               TARGET_GRADE&gt;) &amp;&amp;</div>
-<div class="line"><a id="l00240" name="l00240"></a><span class="lineno">  240</span>             std::constructible_from&lt;</div>
-<div class="line"><a id="l00241" name="l00241"></a><span class="lineno">  241</span>                 <a class="code hl_typedef" href="namespacebeman_1_1transpose.html#a992d04f499d7f764ece410aa4887c16a">rebind_grade_t</a>&lt;std::remove_cvref_t&lt;CARRIER&gt;, TARGET_GRADE&gt;,</div>
-<div class="line"><a id="l00242" name="l00242"></a><span class="lineno">  242</span>                 CARRIER&gt;</div>
-<div class="line"><a id="l00243" name="l00243"></a><span class="lineno">  243</span>[[nodiscard]] <span class="keyword">constexpr</span> <span class="keyword">auto</span> <a class="code hl_function" href="namespacebeman_1_1transpose.html#aed943ae15cef4376d03d774d29bef8e2">grade_subsume</a>(CARRIER &amp;&amp;value) <span class="keyword">noexcept</span>(</div>
-<div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span>    std::is_nothrow_constructible_v&lt;</div>
-<div class="line"><a id="l00245" name="l00245"></a><span class="lineno">  245</span>        rebind_grade_t&lt;std::remove_cvref_t&lt;CARRIER&gt;, TARGET_GRADE&gt;, CARRIER&gt;)</div>
-<div class="line"><a id="l00246" name="l00246"></a><span class="lineno">  246</span>    -&gt; <a class="code hl_typedef" href="namespacebeman_1_1transpose.html#a992d04f499d7f764ece410aa4887c16a">rebind_grade_t</a>&lt;std::remove_cvref_t&lt;CARRIER&gt;, TARGET_GRADE&gt; {</div>
-<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span>    <span class="keywordflow">return</span> rebind_grade_t&lt;std::remove_cvref_t&lt;CARRIER&gt;, TARGET_GRADE&gt;(</div>
-<div class="line"><a id="l00248" name="l00248"></a><span class="lineno">  248</span>        std::forward&lt;CARRIER&gt;(value));</div>
-<div class="line"><a id="l00249" name="l00249"></a><span class="lineno">  249</span>}</div>
-<div class="line"><a id="l00250" name="l00250"></a><span class="lineno">  250</span> </div>
-<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span>} <span class="comment">// namespace beman::transpose</span></div>
-<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span> </div>
-<div class="line"><a id="l00253" name="l00253"></a><span class="lineno">  253</span><span class="preprocessor">#endif </span><span class="comment">// BEMAN_TRANSPOSE_GRADE_HPP</span></div>
+<div class="line"><a id="l00235" name="l00235"></a><span class="lineno">  235</span><span class="keyword">template</span> &lt;<span class="keyword">class</span> TARGET_GRADE, <span class="keyword">class</span> CARRIER&gt;</div>
+<div class="line"><a id="l00236" name="l00236"></a><span class="lineno">  236</span>    <span class="keyword">requires</span> grade_semilattice&lt;TARGET_GRADE&gt; &amp;&amp;</div>
+<div class="line"><a id="l00237" name="l00237"></a><span class="lineno">  237</span>             (std::is_same_v&lt;grade_of_t&lt;std::remove_cvref_t&lt;CARRIER&gt;&gt;,</div>
+<div class="line"><a id="l00238" name="l00238"></a><span class="lineno">  238</span>                             unit_grade&gt; ||</div>
+<div class="line"><a id="l00239" name="l00239"></a><span class="lineno">  239</span>              grade_subsumes_v&lt;grade_of_t&lt;std::remove_cvref_t&lt;CARRIER&gt;&gt;,</div>
+<div class="line"><a id="l00240" name="l00240"></a><span class="lineno">  240</span>                               TARGET_GRADE&gt;) &amp;&amp;</div>
+<div class="line"><a id="l00241" name="l00241"></a><span class="lineno">  241</span>             std::constructible_from&lt;</div>
+<div class="line"><a id="l00242" name="l00242"></a><span class="lineno">  242</span>                 <a class="code hl_typedef" href="namespacebeman_1_1transpose.html#a992d04f499d7f764ece410aa4887c16a">rebind_grade_t</a>&lt;std::remove_cvref_t&lt;CARRIER&gt;, TARGET_GRADE&gt;,</div>
+<div class="line"><a id="l00243" name="l00243"></a><span class="lineno">  243</span>                 CARRIER&gt;</div>
+<div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span>[[nodiscard]] <span class="keyword">constexpr</span> <span class="keyword">auto</span> <a class="code hl_function" href="namespacebeman_1_1transpose.html#aed943ae15cef4376d03d774d29bef8e2">grade_subsume</a>(CARRIER &amp;&amp;value) <span class="keyword">noexcept</span>(</div>
+<div class="line"><a id="l00245" name="l00245"></a><span class="lineno">  245</span>    std::is_nothrow_constructible_v&lt;</div>
+<div class="line"><a id="l00246" name="l00246"></a><span class="lineno">  246</span>        rebind_grade_t&lt;std::remove_cvref_t&lt;CARRIER&gt;, TARGET_GRADE&gt;, CARRIER&gt;)</div>
+<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span>    -&gt; <a class="code hl_typedef" href="namespacebeman_1_1transpose.html#a992d04f499d7f764ece410aa4887c16a">rebind_grade_t</a>&lt;std::remove_cvref_t&lt;CARRIER&gt;, TARGET_GRADE&gt; {</div>
+<div class="line"><a id="l00248" name="l00248"></a><span class="lineno">  248</span>    <span class="keywordflow">return</span> rebind_grade_t&lt;std::remove_cvref_t&lt;CARRIER&gt;, TARGET_GRADE&gt;(</div>
+<div class="line"><a id="l00249" name="l00249"></a><span class="lineno">  249</span>        std::forward&lt;CARRIER&gt;(value));</div>
+<div class="line"><a id="l00250" name="l00250"></a><span class="lineno">  250</span>}</div>
+<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span> </div>
+<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span>} <span class="comment">// namespace beman::transpose</span></div>
+<div class="line"><a id="l00253" name="l00253"></a><span class="lineno">  253</span> </div>
+<div class="line"><a id="l00254" name="l00254"></a><span class="lineno">  254</span><span class="preprocessor">#endif </span><span class="comment">// BEMAN_TRANSPOSE_GRADE_HPP</span></div>
 <div class="ttc" id="aconceptbeman_1_1transpose_1_1grade__semilattice_html"><div class="ttname"><a href="conceptbeman_1_1transpose_1_1grade__semilattice.html">beman::transpose::grade_semilattice</a></div><div class="ttdef"><b>Definition:</b> grade.hpp:67</div></div>
 <div class="ttc" id="anamespacebeman_1_1transpose_html"><div class="ttname"><a href="namespacebeman_1_1transpose.html">beman::transpose</a></div><div class="ttdoc">The grade algebra: framework vocabulary only.</div><div class="ttdef"><b>Definition:</b> finger_tree_foldable.hpp:50</div></div>
 <div class="ttc" id="anamespacebeman_1_1transpose_html_a7e31e675c9c267d15a8fc5f5ae8c792b"><div class="ttname"><a href="namespacebeman_1_1transpose.html#a7e31e675c9c267d15a8fc5f5ae8c792b">beman::transpose::grade_subsumes_v</a></div><div class="ttdeci">constexpr bool grade_subsumes_v</div><div class="ttdef"><b>Definition:</b> grade.hpp:64</div></div>

@@ -1,5 +1,7 @@
 var NAVTREEINDEX9 =
 {
+"tree__algorithms_8hpp_source.html":[4,0,0,6],
+"tree__typeclasses_8hpp.html":[4,0,0,2,14],
 "tree__typeclasses_8hpp.html#a60e30cfe7430724066735381e3bd1d64":[4,0,0,2,14,2],
 "tree__typeclasses_8hpp.html#a96cfe5ff2da9734089be194f64721f49":[4,0,0,2,14,4],
 "tree__typeclasses_8hpp.html#afa88a395f712daed934f2818e31d51b7":[4,0,0,2,14,3],
