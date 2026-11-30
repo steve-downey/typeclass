@@ -21,6 +21,15 @@ costs about 9 MB of tree, most of it one bibliography file in
 directions, and a vendored project that builds by its own `CMakeLists.txt`
 instead of one written here that has to follow it.
 
+One path is not carried. Upstream optional has `papers/P2988/wg21` as a
+submodule, and a subtree squash copies the gitlink without the
+`.gitmodules` entry that names its URL. A checkout that recurses into
+submodules, as CI's does, then fails with "No url found for submodule path".
+So the gitlink is deleted here, and that deletion is part of what
+`scripts/vendor.sh status` reports as carried for optional. If a pull brings
+it back, delete it again with
+`git rm --cached vendor/optional/papers/P2988/wg21`.
+
 ## The commands
 
 [`scripts/vendor.sh`](../scripts/vendor.sh) holds the upstream URLs and wraps
