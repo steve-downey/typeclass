@@ -2,7 +2,7 @@
 
 ::: wording
 
-## transpose [transpose.alg.transpose]{- .sref} {-}
+## transpose [transpose.alg.transpose] {-}
 
 ```cpp
 inline constexpr $unspecified$ transpose;

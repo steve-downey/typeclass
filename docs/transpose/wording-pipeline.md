@@ -62,15 +62,25 @@ fragment is drift by definition, and the September 2026 round of them took a
 pass of its own to carry back. Keep the normative text in `//!` and the
 rationale beside it in `///`, which is stripped.
 
-Generating needs specgen with steve-downey/specgen#124, which renders the
-description of an exposition-only entity. Two specgen gaps remain, and neither
-is reported:
+Generating needs specgen 0.58 or later; `transpose.generator` records the
+version that produced the checked-in fragments. One specgen gap remains
+unreported: a description on a data member in a class body that routes it
+nowhere is dropped, without the routing error a member function gets. Put
+such wording in the class's own docblock instead, as `vector_traversable_impl`
+does.
 
-- A description on a data member in a class body that routes it nowhere is
-  dropped, without the routing error a member function gets. Put such wording
-  in the class's own docblock instead, as `vector_traversable_impl` does.
-- A derived Constraints paragraph keeps a `std::` qualifier the itemdecl
-  drops (`traverse_with` in `transpose.traversable.delegate.md`).
+The render runs with `--warnings-as-errors`, so a warning stops `make wording`.
+A warning is something specgen verified, such as authored wording that
+contradicts the code. Notes never fail the run; the render is expected to
+print exactly one, about `to_variant` in `error_set_of::visit`, which is
+machinery no wording names. Read any other note as new: most likely it is a
+constraint that needs a `\covers` claim (see below).
+
+`--new-root transpose` marks every `transpose.*` stable name as proposed by
+this paper, so the mpark backend writes those headings and cross-references
+without `.sref`. With `.sref`, mpark/wg21 would look each one up in the
+working draft, warn that it is missing, and link to a page that does not
+exist.
 
 Headers outside the proposal carry no markup and are not generated from:
 `fold.hpp`, `monad.hpp`, `alternative.hpp`, `monoid.hpp`, `induced_monoid.hpp`, `functor.hpp`,
@@ -170,6 +180,36 @@ the class's `static_assert`s; `error_set_of` is the worked example. The
 `*-equiv` extraction markers and `\verbatim-itemdecl` mean nothing on a class
 and are errors.
 
+**Claim each constraint the prose states with `\covers`.** Every
+requires-clause and every leading `static_assert` derives a conjunct. When
+the item authors its own `\constraints` or `\mandates`, specgen checks that
+prose against those conjuncts, and a conjunct it cannot find in the prose is
+a note. A predicate spelled in words, such as "`Impl` provides either a `map`
+… or an `invoke`", is one specgen cannot read, so the item says which
+conjunct the words state:
+
+```cpp
+//! \constraints `NARROWER` is non-empty, names a different set, and every one
+//! of its alternatives is an alternative of `*this`.
+//! \covers sizeof...(NARROWER) > 0
+//! \covers !is_same_v<error_set_of<NARROWER...>, error_set_of<ERRORS...>>
+//! \covers (error-set-has-v<NARROWER, ERRORS...> && ...)
+```
+
+A claim is spelled the way the note prints the conjunct: exposition-only names
+in their kebab-case form, `std::` dropped except from `std::forward` and
+`std::move`, and a leading `!` for a negated conjunct. Each claim must match
+exactly one conjunct, so a stale claim is an error, not something that gets
+quietly ignored. A claim must stay on one line. The `.clang-format` files
+list `^! \\covers ` in `CommentPragmas`, so `ReflowComments` leaves those
+lines alone. A claim is a reviewer's assertion that the prose says what the
+code checks. Write one only after reading the prose against the conjunct.
+
+The synopsis no longer shows a requires-clause that an item states as
+*Constraints*. specgen drops it from the class body and the header synopsis
+alike, so the clause is stated once. Mark a member `\constraints-in-decl` to
+keep the clause in both places instead.
+
 ## Transclusion
 
 [`papers/filters/transclude.py`](../../papers/filters/transclude.py)
@@ -186,7 +226,7 @@ MPark.WG21's `base.mk` already layers after its own `doc` and `formatting`
 defaults.
 A defaults file *replaces* a list-valued key rather than merging into it, so
 that file restates the whole filter chain; transclusion runs first, so the
-`[x]{.pnum}` and `[stable.name]{- .sref}` spans inside a fragment reach
+`[x]{.pnum}` spans and the `[stable.name]` headings inside a fragment reach
 `wg21.py` exactly as if they had been typed into the paper.
 
 The fragments cannot be prerequisites of the paper directly: `base.mk`

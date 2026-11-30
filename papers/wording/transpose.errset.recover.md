@@ -1,14 +1,19 @@
+```{=latex}
+\begingroup\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small}
+```
+
 ::: add
 
 ::: wording
 
-## recover [transpose.errset.recover]{- .sref} {-}
+## recover [transpose.errset.recover] {-}
 
 ```cpp
 template<class... HANDLED, class VALUE, class... ERRORS, class HANDLER>
   [[nodiscard]] constexpr auto recover(
       const expected<VALUE, error_set_of<ERRORS...>>& computation,
-      HANDLER&& handler) noexcept($recover-nothrow-v$<HANDLER, VALUE, error_set_of<ERRORS...>, HANDLED...>) -> $see below$;
+      HANDLER&& handler) noexcept($recover-nothrow-v$<HANDLER, VALUE, error_set_of<ERRORS...>,
+                                                    HANDLED...>) -> $see below$;
 ```
 
 [x]{.pnum} *Constraints*: `sizeof...(ERRORS) > 0` is `true`.
@@ -23,8 +28,10 @@ template<class... HANDLED, class VALUE, class... ERRORS, class HANDLER>
 
 ```cpp
 template<class... HANDLED, class VALUE, class HANDLER>
-  [[nodiscard]] constexpr auto recover(const expected<VALUE, error_set_of<>>& computation, HANDLER&&) noexcept(
-      is_nothrow_copy_constructible_v<expected<VALUE, error_set_of<>>>) -> expected<VALUE, error_set_of<>>;
+  [[nodiscard]] constexpr auto recover(
+      const expected<VALUE, error_set_of<>>& computation,
+      HANDLER&&) noexcept(is_nothrow_copy_constructible_v<expected<VALUE, error_set_of<>>>)
+      -> expected<VALUE, error_set_of<>>;
 ```
 
 [x+5]{.pnum} *Constraints*: The computation's grade is the empty error set.
@@ -53,9 +60,8 @@ namespace std {
 ```cpp
 namespace std {
   template<class HANDLER, class... ARGS>
-  concept $witness-arm-for$ =
-      invocable<HANDLER&, ARGS...> &&
-      !is_void_v<invoke_result_t<HANDLER&, ARGS...>>; // exposition only
+  concept $witness-arm-for$ = invocable<HANDLER&, ARGS...> &&
+                            !is_void_v<invoke_result_t<HANDLER&, ARGS...>>; // exposition only
 }
 ```
 
@@ -111,8 +117,8 @@ namespace std {
 ```cpp
 namespace std {
   template<class HANDLER, class... ERRORS>
-  struct $collapse-target$<void, HANDLER, ERRORS...>
-      : $common-arm-result$<HANDLER, ERRORS...> {}; // exposition only
+  struct $collapse-target$<void, HANDLER, ERRORS...> : $common-arm-result$<HANDLER, ERRORS...> {
+  }; // exposition only
 }
 ```
 
@@ -135,8 +141,8 @@ namespace std {
                                $collapse-target-t$<TARGET, HANDLER, ERRORS...>,
                                $collapse-target-t$<TARGET, HANDLER, ERRORS...>> &&
       is_nothrow_move_constructible_v<$collapse-target-t$<TARGET, HANDLER, ERRORS...>> &&
-      is_nothrow_move_assignable_v<
-          $collapse-target-t$<TARGET, HANDLER, ERRORS...>>; // exposition only
+      is_nothrow_move_assignable_v<$collapse-target-t$<TARGET, HANDLER, ERRORS...>>; // exposition
+                                                                                   // only
 }
 ```
 
@@ -145,3 +151,7 @@ namespace std {
 :::
 
 :::
+
+```{=latex}
+\endgroup
+```

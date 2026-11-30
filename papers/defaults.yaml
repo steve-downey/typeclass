@@ -13,8 +13,8 @@
 #
 # The effective chain is doc.yaml's `citetitle.py, citeproc, wg21.py` followed
 # by the three below. Transclusion therefore lands between the two `wg21.py`
-# passes, and the second pass is what sees the `[x]{.pnum}` and
-# `[stable.name]{- .sref}` spans inside a spliced fragment -- they reach it
+# passes, and the second pass is what sees the `[x]{.pnum}` spans and
+# `[stable.name]` headings inside a spliced fragment -- they reach it
 # exactly as if they had been typed into the paper. bibliography-header.py sits
 # after the single `citeproc` and before that second `wg21.py`, which is the
 # only place it can do its job.

@@ -2,12 +2,13 @@
 
 ::: wording
 
-## Constructors [transpose.errset.cons]{- .sref} {-}
+## Constructors [transpose.errset.cons] {-}
 
 ```cpp
 template<class ERROR>
-  constexpr error_set_of(ERROR&& error) noexcept(is_nothrow_constructible_v<remove_cvref_t<ERROR>, ERROR> &&
-                                                 $error-set-nothrow-move-v$<ERRORS...>);
+  constexpr error_set_of(ERROR&& error) noexcept(
+      is_nothrow_constructible_v<remove_cvref_t<ERROR>, ERROR> &&
+      $error-set-nothrow-move-v$<ERRORS...>);
 ```
 
 [x]{.pnum} *Constraints*: `ERROR`, with cv-qualification and references removed, is one of the alternatives.
@@ -18,8 +19,8 @@ template<class ERROR>
 
 ```cpp
 template<class... NARROWER>
-  constexpr error_set_of(const error_set_of<NARROWER...>& narrower) noexcept($error-set-nothrow-copy-v$<NARROWER...> &&
-                                                                             $error-set-nothrow-move-v$<ERRORS...>);
+  constexpr error_set_of(const error_set_of<NARROWER...>& narrower) noexcept(
+      $error-set-nothrow-copy-v$<NARROWER...> && $error-set-nothrow-move-v$<ERRORS...>);
 ```
 
 [x+3]{.pnum} *Constraints*: `NARROWER` is non-empty, names a different set, and every one of its alternatives is an alternative of `*this`.

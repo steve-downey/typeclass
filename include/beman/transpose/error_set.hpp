@@ -214,6 +214,8 @@ inline namespace ordered_by_type_name {
 //! \mandates The pack is canonical: sorted and deduplicated. Spell
 //! `error_set<ERRORS...>`, which canonicalizes, rather than naming this
 //! template directly. No two alternatives render to the same name.
+//! \covers error-set-is-canonical-v<ERRORS...>
+//! \covers error-set-names-distinct-v<ERRORS...>
 //! \remarks A value of this type witnesses a non-empty subset of the
 //! alternatives, with at most one witness per raised type. The set says what
 //! a computation may raise; a value records what it did raise.
@@ -330,6 +332,7 @@ class error_set_of {
 
 //! \constraints `ERROR`, with cv-qualification and references removed, is one
 //! of the alternatives.
+//! \covers error-set-has-v<remove_cvref_t<ERROR>, ERRORS...>
 //! \effects Constructs a value witnessing exactly the alternative `ERROR`
 //! names, holding `error` as that witness. Every other slot is empty.
 //! \remarks This is the injection of an error value into the set it belongs
@@ -348,6 +351,9 @@ constexpr error_set_of<ERRORS...>::error_set_of(ERROR &&error) noexcept(
 
 //! \constraints `NARROWER` is non-empty, names a different set, and every one
 //! of its alternatives is an alternative of `*this`.
+//! \covers sizeof...(NARROWER) > 0
+//! \covers !is_same_v<error_set_of<NARROWER...>, error_set_of<ERRORS...>>
+//! \covers (error-set-has-v<NARROWER, ERRORS...> && ...)
 //! \effects Constructs a value witnessing exactly what `narrower` witnesses.
 //! Slots for alternatives `NARROWER` cannot name are empty.
 //! \remarks This is subsumption, and widening along inclusion is the only
@@ -380,6 +386,7 @@ constexpr auto error_set_of<ERRORS...>::contains() noexcept -> bool {
 }
 
 //! \constraints `ERROR` is one of the alternatives.
+//! \covers error-set-has-v<ERROR, ERRORS...>
 //! \returns `true` if and only if this value witnesses `ERROR`.
 //! \remarks This is a value-level question -- what was actually raised.
 template <class... ERRORS>
@@ -390,6 +397,7 @@ constexpr auto error_set_of<ERRORS...>::holds() const noexcept -> bool {
 }
 
 //! \constraints `ERROR` is one of the alternatives.
+//! \covers error-set-has-v<ERROR, ERRORS...>
 //! \returns The witness for `ERROR` if this value raised it, and a disengaged
 //! `optional` otherwise.
 template <class... ERRORS>
@@ -788,6 +796,9 @@ struct recover_return {
 //! \mandates `HANDLED` is not empty; every type in `HANDLED` is one of the
 //! computation's alternatives; and for each such type `handler` returns
 //! either `VALUE` or a `std::expected<VALUE, error_set<...>>`.
+//! \covers sizeof...(HANDLED) > 0
+//! \covers (error_set_of<ERRORS...>::template contains<HANDLED>() && ...)
+//! \covers (detail::is_valid_recover_result_v<typename detail::handler_result_of<HANDLER, VALUE, HANDLED>::type, VALUE> && ...)
 //! \effects For each type in `HANDLED` that the computation's error
 //! witnesses, invokes `handler` with that witness. A handler either recovers
 //! a value or raises an error set of its own. Witnesses for types outside
@@ -1021,6 +1032,7 @@ inline constexpr bool collapse_nothrow =
 
 //! \mandates For every alternative `E` of the set, `handler` is invocable
 //! with `(ACC&&, const E&)` and the result converts to `ACC`.
+//! \covers (fold-arm-check<HANDLER, ACC, ERRORS>::value && ...)
 //! \effects For each alternative the set witnesses, in canonical order,
 //! replaces the accumulator with `handler(std::move(acc), witness)`, starting
 //! from `init`.
@@ -1147,6 +1159,7 @@ collapse(const std::expected<VALUE, error_set_of<ERRORS...>> &computation,
 
 //! \constraints `remove_cvref_t<VALUE>` is not a specialization of
 //! `expected`.
+//! \covers !is-expected-v<remove_cvref_t<VALUE>>
 //! \returns `expected<remove_cvref_t<VALUE>, error_set<>>` holding `value`.
 //! \remarks This is the explicit spelling of a value at the empty grade: a
 //! computation that cannot fail, written in the fallible carrier so that the

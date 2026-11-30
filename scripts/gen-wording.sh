@@ -17,6 +17,17 @@
 # that a foreign name (steve-downey/specgen#109). Rendered together, each
 # document validates against the union of all their documented names.
 #
+# Every subclause the paper adds lives under `transpose`, a stable name the
+# working draft does not have. `--new-root transpose` tells the mpark backend
+# so, and it writes those headings and cross-references without `.sref`;
+# otherwise mpark/wg21 looks each one up in the draft, warns that it is
+# missing, and links to a page that does not exist.
+#
+# `--warnings-as-errors` keeps the render clean of warnings: a warning is
+# something specgen verified to be wrong, such as authored wording that
+# contradicts the code. Notes never fail the run; they are printed for a
+# reader to check.
+#
 # `--split` never deletes files left by an earlier run, so the ordered
 # manifest is written beside the fragments and is the record the paper's
 # include order is reconciled against. One render writes one manifest, for
@@ -105,6 +116,8 @@ echo "gen-wording: rendering ${#HEADERS[@]} documents as one paper"
     "$SPECGEN" render "${render_args[@]}" \
         --backend mpark \
         --validate \
+        --warnings-as-errors \
+        --new-root transpose \
         --paper \
         --split . \
         > "$MANIFEST"

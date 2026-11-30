@@ -2,7 +2,7 @@
 
 ::: wording
 
-## The empty error set [transpose.errset.empty]{- .sref} {-}
+## The empty error set [transpose.errset.empty] {-}
 
 ```cpp
 error_set_of() = delete;

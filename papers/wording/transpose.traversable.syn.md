@@ -1,3 +1,7 @@
+```{=latex}
+\begingroup\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small}
+```
+
 ::: add
 
 ```cpp
@@ -37,8 +41,7 @@ namespace std {
                         !is_volatile_v<remove_reference_t<T>> &&
                         $consuming-traversable-object$<remove_cvref_t<OBJ>>,
                     typename remove_cvref_t<OBJ>::element_type&&,
-                    const typename remove_cvref_t<OBJ>::element_type&>; // exposition
-                                                                        // only
+                    const typename remove_cvref_t<OBJ>::element_type&>; // exposition only
 }
 ```
 
@@ -52,8 +55,7 @@ namespace std {
 namespace std {
   template<class OBJ, class T, class F>
   using $traversal-context-t$ =
-      remove_cvref_t<invoke_result_t<F&, $traversal-argument-t$<OBJ, T>>>; // exposition
-                                                                         // only
+      remove_cvref_t<invoke_result_t<F&, $traversal-argument-t$<OBJ, T>>>; // exposition only
 }
 ```
 
@@ -61,75 +63,47 @@ namespace std {
 namespace std {
   template<class Impl>
   struct derive_traversable : protected Impl {
-    // Alternate-core: Impl::traverse is the primitive; transpose is derived
-    // from it. A transpose-primitive Impl would shadow transpose instead.
     using Impl::traverse;
     using element_type = typename Impl::element_type;
 
-    static constexpr bool consumes_rvalue_structure =
-        $consuming-traversable-object$<Impl>;
+    static constexpr bool consumes_rvalue_structure = $consuming-traversable-object$<Impl>;
 
-    // @[transpose.traversable.ops]{- .sref}@, traversal operations
+    // @[transpose.traversable.ops]@, traversal operations
     template<class T, class F, class SELF>
     constexpr auto for_each(this SELF&& self, T&& value, F&& function) noexcept(
         noexcept(self.traverse(
-            applicative<
-                remove_cvref_t<invoke_result_t<F&, $traversal-argument-t$<SELF, T>>>>,
-            forward<F>(function), forward<T>(value))))
-      requires requires {
-        self.traverse(
-            applicative<
-                remove_cvref_t<invoke_result_t<F&, $traversal-argument-t$<SELF, T>>>>,
-            forward<F>(function), forward<T>(value));
-      };
+            applicative<remove_cvref_t<invoke_result_t<F&, $traversal-argument-t$<SELF, T>>>>,
+            std::forward<F>(function), std::forward<T>(value))));
 
     template<class T>
-      requires $applicative-context$<typename Impl::element_type>
     [[nodiscard]] constexpr auto transpose(this auto&& self, T&& value) noexcept(
         noexcept(self.traverse(applicative<typename Impl::element_type>, identity{},
-                               forward<T>(value))))
-      requires requires {
-        self.traverse(applicative<typename Impl::element_type>, identity{},
-                      forward<T>(value));
-      };
+                               std::forward<T>(value))));
 
-    // @[transpose.traversable.delegate]{- .sref}@, delegated traversal
+    // @[transpose.traversable.delegate]@, delegated traversal
     template<class TRAVERSABLE_MAP, class T, class F>
     [[nodiscard]] constexpr auto traverse_with(
         this auto&&, const TRAVERSABLE_MAP& traversable_map, F&& function,
         T&& value) noexcept(noexcept(traversable_map
-                                         .traverse(applicative<$traversal-context-t$<
-                                                       TRAVERSABLE_MAP, T, F>>,
-                                                   forward<F>(function),
-                                                   forward<T>(value))))
-      requires requires {
-        traversable_map.traverse(
-            applicative<$traversal-context-t$<TRAVERSABLE_MAP, T, F>>,
-            forward<F>(function), forward<T>(value));
-      };
+                                         .traverse(
+                                             applicative<
+                                                 $traversal-context-t$<TRAVERSABLE_MAP, T, F>>,
+                                             std::forward<F>(function),
+                                             std::forward<T>(value))));
 
     template<class TRAVERSABLE_MAP, class APPLICATIVE_MAP, class T, class F>
     [[nodiscard]] constexpr auto traverse_with(
         this auto&&, const TRAVERSABLE_MAP& traversable_map,
         const APPLICATIVE_MAP& applicative_map, F&& function,
         T&& value) noexcept(noexcept(traversable_map.traverse(applicative_map,
-                                                              forward<F>(function),
-                                                              forward<T>(value))))
-      requires requires {
-        traversable_map.traverse(applicative_map, forward<F>(function),
-                                 forward<T>(value));
-      };
+                                                              std::forward<F>(function),
+                                                              std::forward<T>(value))));
 
     template<class TRAVERSABLE_MAP, class T>
-      requires $applicative-context$<
-          typename remove_cvref_t<TRAVERSABLE_MAP>::element_type>
     [[nodiscard]] constexpr auto transpose_with(
         this auto&& self, const TRAVERSABLE_MAP& traversable_map,
         T&& value) noexcept(noexcept(self.traverse_with(traversable_map, identity{},
-                                                        forward<T>(value))))
-      requires requires {
-        self.traverse_with(traversable_map, identity{}, forward<T>(value));
-      };
+                                                        std::forward<T>(value))));
   };
 }
 ```
@@ -168,16 +142,14 @@ namespace std {
 ```cpp
 namespace std {
   template<class T>
-  using $structure-element-t$ =
-      typename $traversable-object-t$<T>::element_type; // exposition only
+  using $structure-element-t$ = typename $traversable-object-t$<T>::element_type; // exposition only
 }
 ```
 
 ```cpp
 namespace std {
   template<class T>
-  using $traverse-element-t$ =
-      $traversal-argument-t$<$traversable-object-t$<T>, T>; // exposition only
+  using $traverse-element-t$ = $traversal-argument-t$<$traversable-object-t$<T>, T>; // exposition only
 }
 ```
 
@@ -223,9 +195,10 @@ namespace std {
 
 ```cpp
 template<class POLICY, class CONTEXT>
-  concept applicative_object_for = applicative_object<POLICY, CONTEXT> && (requires(const POLICY& policy) {
-                                     { policy.pure(declval<$applicative-value-t$<CONTEXT>>()) } -> same_as<CONTEXT>;
-                                   } || $collecting-applicative$<POLICY, CONTEXT>);
+  concept applicative_object_for =
+      applicative_object<POLICY, CONTEXT> && (requires(const POLICY& policy) {
+        { policy.pure(declval<$applicative-value-t$<CONTEXT>>()) } -> same_as<CONTEXT>;
+      } || $collecting-applicative$<POLICY, CONTEXT>);
 ```
 
 [x+8]{.pnum} *Remarks*: This concept is satisfied when `POLICY` is an `applicative_object` over `CONTEXT` that can compose a structure of `CONTEXT` into one `CONTEXT` of the structure. The pairwise route requires `pure` to return exactly `CONTEXT` from `CONTEXT`'s element type. The native route is available when `POLICY` supplies `collect` for a `vector<CONTEXT>` and does not require the pairwise route also to be available. A traversal prefers the native route when both exist.
@@ -257,10 +230,10 @@ template<class IMPL, class STRUCTURE>
         impl.traverse(applicative<optional<$applicative-value-t$<STRUCTURE>>>,
                       $probe-witness$<optional<$applicative-value-t$<STRUCTURE>>>{}, structure);
       } && (!$consuming-traversable-object$<IMPL> || requires(const IMPL& impl) {
-        impl.traverse(
-            applicative<optional<$applicative-value-t$<STRUCTURE>>>,
-            $consuming-probe-witness$<$applicative-value-t$<STRUCTURE>, optional<$applicative-value-t$<STRUCTURE>>>{},
-            declval<STRUCTURE>());
+        impl.traverse(applicative<optional<$applicative-value-t$<STRUCTURE>>>,
+                      $consuming-probe-witness$<$applicative-value-t$<STRUCTURE>,
+                                              optional<$applicative-value-t$<STRUCTURE>>>{},
+                      declval<STRUCTURE>());
       });
 ```
 
@@ -277,12 +250,13 @@ template<class OBJ, class STRUCTURE>
         obj.traverse(applicative<optional<$applicative-value-t$<STRUCTURE>>>,
                      $probe-witness$<optional<$applicative-value-t$<STRUCTURE>>>{}, structure);
         obj.for_each(structure, $probe-witness$<optional<$applicative-value-t$<STRUCTURE>>>{});
-        obj.traverse_with(obj, $probe-witness$<optional<$applicative-value-t$<STRUCTURE>>>{}, structure);
+        obj.traverse_with(obj, $probe-witness$<optional<$applicative-value-t$<STRUCTURE>>>{},
+                          structure);
       } && (!$consuming-traversable-object$<OBJ> || requires(const OBJ& obj) {
-        obj.traverse(
-            applicative<optional<$applicative-value-t$<STRUCTURE>>>,
-            $consuming-probe-witness$<$applicative-value-t$<STRUCTURE>, optional<$applicative-value-t$<STRUCTURE>>>{},
-            declval<STRUCTURE>());
+        obj.traverse(applicative<optional<$applicative-value-t$<STRUCTURE>>>,
+                     $consuming-probe-witness$<$applicative-value-t$<STRUCTURE>,
+                                             optional<$applicative-value-t$<STRUCTURE>>>{},
+                     declval<STRUCTURE>());
       }) && (!$transposing-object$<OBJ> || requires(const OBJ& obj, const STRUCTURE& structure) {
         obj.transpose(structure);
         obj.transpose_with(obj, structure);
@@ -294,3 +268,7 @@ template<class OBJ, class STRUCTURE>
 :::
 
 :::
+
+```{=latex}
+\endgroup
+```

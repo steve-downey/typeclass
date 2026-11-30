@@ -1,3 +1,7 @@
+```{=latex}
+\begingroup\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small}
+```
+
 ::: add
 
 ```cpp
@@ -96,8 +100,7 @@ namespace std {
 
 ```cpp
 namespace std {
-  template<class CONTEXT>
-  using $grade-of-t$ = typename grade_of<CONTEXT>::type; // exposition only
+  template<class CONTEXT> using $grade-of-t$ = typename grade_of<CONTEXT>::type; // exposition only
 }
 ```
 
@@ -142,8 +145,7 @@ namespace std {
 ```cpp
 namespace std {
   template<class MODEL_GRADE>
-  struct $mixes-with-model-impl$<MODEL_GRADE, unit_grade> : true_type {
-  }; // exposition only
+  struct $mixes-with-model-impl$<MODEL_GRADE, unit_grade> : true_type {}; // exposition only
 }
 ```
 
@@ -152,8 +154,7 @@ namespace std {
   template<class MODEL_GRADE, class OPERAND>
   concept $mixes-with-model$ =
       $mixes-with-model-impl$<MODEL_GRADE,
-                            $grade-of-t$<remove_cvref_t<OPERAND>>>::value; // exposition
-                                                                         // only
+                            $grade-of-t$<remove_cvref_t<OPERAND>>>::value; // exposition only
 }
 ```
 
@@ -164,15 +165,8 @@ namespace std {
 }
 ```
 
-::: wording
+:::
 
-```cpp
-template<class EVIDENCE>
-  constexpr auto combine_grade_evidence(const EVIDENCE& lhs,
-                                        const EVIDENCE& /*rhs*/) noexcept(is_nothrow_copy_constructible_v<EVIDENCE>)
-      -> EVIDENCE;
+```{=latex}
+\endgroup
 ```
-
-:::
-
-:::
