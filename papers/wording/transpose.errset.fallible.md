@@ -2,12 +2,13 @@
 
 ::: wording
 
-## The uniform spelling [transpose.errset.fallible]{- .sref} {-}
+## The uniform spelling [transpose.errset.fallible] {-}
 
 ```cpp
 template<class VALUE>
   [[nodiscard]] constexpr auto fallible(VALUE&& value) noexcept(
-      is_nothrow_constructible_v<remove_cvref_t<VALUE>, VALUE>) -> expected<remove_cvref_t<VALUE>, error_set<>>;
+      is_nothrow_constructible_v<remove_cvref_t<VALUE>, VALUE>)
+      -> expected<remove_cvref_t<VALUE>, error_set<>>;
 ```
 
 [x]{.pnum} *Constraints*: `remove_cvref_t<VALUE>` is not a specialization of `expected`.

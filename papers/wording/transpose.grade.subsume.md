@@ -1,8 +1,12 @@
+```{=latex}
+\begingroup\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small}
+```
+
 ::: add
 
 ::: wording
 
-## Subsumption [transpose.grade.subsume]{- .sref} {-}
+## Subsumption [transpose.grade.subsume] {-}
 
 ```cpp
 template<class TARGET_GRADE, class CARRIER>
@@ -16,7 +20,7 @@ template<class TARGET_GRADE, class CARRIER>
 [x+1]{.pnum} *Effects*: Equivalent to:
 
 ```cpp
-return $rebind-grade-t$<remove_cvref_t<CARRIER>, TARGET_GRADE>(forward<CARRIER>(value));
+return $rebind-grade-t$<remove_cvref_t<CARRIER>, TARGET_GRADE>(std::forward<CARRIER>(value));
 ```
 
 [x+2]{.pnum} *Returns*: `value`'s carrier re-indexed at `TARGET_GRADE`, holding the same computation.
@@ -26,3 +30,7 @@ return $rebind-grade-t$<remove_cvref_t<CARRIER>, TARGET_GRADE>(forward<CARRIER>(
 :::
 
 :::
+
+```{=latex}
+\endgroup
+```

@@ -2,7 +2,7 @@
 
 ::: wording
 
-## Observers [transpose.errset.obs]{- .sref} {-}
+## Observers [transpose.errset.obs] {-}
 
 ```cpp
 template<class ERROR>
@@ -44,8 +44,8 @@ constexpr auto witness_count() const noexcept -> size_t;
 ```cpp
 template<class HANDLER>
   constexpr auto visit(HANDLER&& handler) const
-      noexcept($error-set-nothrow-copy-v$<ERRORS...> && $error-set-nothrow-invocable-v$<HANDLER, ERRORS...>)
-          -> decltype(auto);
+      noexcept($error-set-nothrow-copy-v$<ERRORS...> &&
+               $error-set-nothrow-invocable-v$<HANDLER, ERRORS...>) -> decltype(auto);
 ```
 
 [x+9]{.pnum} *Preconditions*: `witness_count()` is 1.

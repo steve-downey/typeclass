@@ -1343,6 +1343,10 @@ template <class FUNCTION, class... CARRIERS>
 //! \constraints At least one operand is an `expected`; the operands do not
 //! all declare `ERROR_TYPE`; and every operand either declares `ERROR_TYPE`
 //! or is a bare value.
+//! \covers sizeof...(CARRIERS) > 0
+//! \covers (is-expected-v<remove_cvref_t<CARRIERS>> || ...)
+//! \covers !all-declare-v<ERROR_TYPE, CARRIERS...>
+//! \covers all-declare-or-bare-v<ERROR_TYPE, CARRIERS...>
 //! \returns As for the preceding overload, treating a bare operand as
 //! holding itself.
 //! \remarks This is not a mixing point. A bare operand is ungraded, lifts to
@@ -1404,6 +1408,10 @@ template <class FUNCTION, class... CARRIERS>
 //! \constraints At least one operand is an `expected`; the operands do not
 //! all declare `ERROR_TYPE` or a bare value; and every operand's grade
 //! belongs to this instance's grade model.
+//! \covers sizeof...(CARRIERS) > 0
+//! \covers (is-expected-v<remove_cvref_t<CARRIERS>> || ...)
+//! \covers !all-declare-or-bare-v<ERROR_TYPE, CARRIERS...>
+//! \covers (mixes-with-model<grade-of-t<expected<VALUE_TYPE, ERROR_TYPE>>, CARRIERS> && ...)
 //! \returns As for the preceding overloads, at the grade that is the join of
 //! the operands' grades.
 //! \remarks This is the mixing point, reached exactly when the preceding
@@ -1575,6 +1583,10 @@ accumulating_expected_applicative_impl<VALUE_TYPE, ERROR_TYPE>::
 //! \constraints At least one operand is an `expected`; the operands do not
 //! all declare `ERROR_TYPE`; and every operand either declares `ERROR_TYPE`
 //! or is a bare value.
+//! \covers sizeof...(CARRIERS) > 0
+//! \covers (is-expected-v<remove_cvref_t<CARRIERS>> || ...)
+//! \covers !all-declare-v<ERROR_TYPE, CARRIERS...>
+//! \covers all-declare-or-bare-v<ERROR_TYPE, CARRIERS...>
 //! \returns As for the preceding overload, treating a bare operand as
 //! holding itself.
 template <class VALUE_TYPE, class ERROR_TYPE>
@@ -1637,6 +1649,10 @@ accumulating_expected_applicative_impl<VALUE_TYPE, ERROR_TYPE>::invoke(
 //! \constraints At least one operand is an `expected`; the operands do not
 //! all declare `ERROR_TYPE` or a bare value; and every operand's grade
 //! belongs to this instance's grade model.
+//! \covers sizeof...(CARRIERS) > 0
+//! \covers (is-expected-v<remove_cvref_t<CARRIERS>> || ...)
+//! \covers !all-declare-or-bare-v<ERROR_TYPE, CARRIERS...>
+//! \covers (mixes-with-model<grade-of-t<expected<VALUE_TYPE, ERROR_TYPE>>, CARRIERS> && ...)
 //! \returns As for the preceding overloads, at the grade that is the join of
 //! the operands' grades, holding the combination of every failing operand's
 //! evidence.

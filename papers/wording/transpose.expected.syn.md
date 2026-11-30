@@ -1,3 +1,7 @@
+```{=latex}
+\begingroup\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small}
+```
+
 ::: add
 
 ```cpp
@@ -10,24 +14,21 @@ namespace std {
 ```cpp
 namespace std {
   template<class VALUE_TYPE, class ERROR_TYPE>
-  inline constexpr bool
-      $is-expected-with-error-v$<expected<VALUE_TYPE, ERROR_TYPE>, ERROR_TYPE> =
-          true; // exposition only
+  inline constexpr bool $is-expected-with-error-v$<expected<VALUE_TYPE, ERROR_TYPE>, ERROR_TYPE> =
+      true; // exposition only
 }
 ```
 
 ```cpp
 namespace std {
-  template<class EXPECTED>
-  inline constexpr bool $is-void-expected-v$ = false; // exposition only
+  template<class EXPECTED> inline constexpr bool $is-void-expected-v$ = false; // exposition only
 }
 ```
 
 ```cpp
 namespace std {
   template<class ERROR_TYPE>
-  inline constexpr bool $is-void-expected-v$<expected<void, ERROR_TYPE>> =
-      true; // exposition only
+  inline constexpr bool $is-void-expected-v$<expected<void, ERROR_TYPE>> = true; // exposition only
 }
 ```
 
@@ -97,8 +98,7 @@ namespace std {
 ```cpp
 namespace std {
   template<class OPERAND>
-  using $expected-contained-t$ =
-      typename $expected-contained$<OPERAND>::type; // exposition only
+  using $expected-contained-t$ = typename $expected-contained$<OPERAND>::type; // exposition only
 }
 ```
 
@@ -191,8 +191,7 @@ namespace std {
 
 ```cpp
 namespace std {
-  template<class A>
-  using $bind-argument-t$ = typename $bind-argument$<A>::type; // exposition only
+  template<class A> using $bind-argument-t$ = typename $bind-argument$<A>::type; // exposition only
 }
 ```
 
@@ -208,10 +207,9 @@ namespace std {
 namespace std {
   template<class VALUE_TYPE, class ERROR_TYPE, class ERROR>
   struct $raise-result$ {
-    using type =
-        $rebind-grade-t$<expected<VALUE_TYPE, ERROR_TYPE>,
-                       $grade-join-t$<$grade-of-t$<expected<VALUE_TYPE, ERROR_TYPE>>,
-                                    $grade-of-t$<expected<VALUE_TYPE, ERROR>>>>;
+    using type = $rebind-grade-t$<expected<VALUE_TYPE, ERROR_TYPE>,
+                                $grade-join-t$<$grade-of-t$<expected<VALUE_TYPE, ERROR_TYPE>>,
+                                             $grade-of-t$<expected<VALUE_TYPE, ERROR>>>>;
   }; // exposition only
 }
 ```
@@ -228,18 +226,17 @@ namespace std {
 ```cpp
 namespace std {
   template<class VALUE_TYPE, class ERROR_TYPE, class ERROR>
-  using $raise-result-t$ =
-      typename $raise-result$<VALUE_TYPE, ERROR_TYPE,
-                            remove_cvref_t<ERROR>>::type; // exposition only
+  using $raise-result-t$ = typename $raise-result$<VALUE_TYPE, ERROR_TYPE,
+                                               remove_cvref_t<ERROR>>::type; // exposition only
 }
 ```
 
 ```cpp
 namespace std {
   template<class VALUE_TYPE, class ERROR_TYPE, class ERROR>
-  concept $raisable$ = constructible_from<
-      typename $raise-result-t$<VALUE_TYPE, ERROR_TYPE, ERROR>::error_type,
-      ERROR>; // exposition only
+  concept $raisable$ =
+      constructible_from<typename $raise-result-t$<VALUE_TYPE, ERROR_TYPE, ERROR>::error_type,
+                         ERROR>; // exposition only
 }
 ```
 
@@ -251,8 +248,7 @@ namespace std {
           typename $raise-result-t$<VALUE_TYPE, ERROR_TYPE, ERROR>::error_type, ERROR> &&
       is_nothrow_constructible_v<
           $raise-result-t$<VALUE_TYPE, ERROR_TYPE, ERROR>, unexpect_t,
-          typename $raise-result-t$<VALUE_TYPE, ERROR_TYPE, ERROR>::error_type>; // exposition
-                                                                               // only
+          typename $raise-result-t$<VALUE_TYPE, ERROR_TYPE, ERROR>::error_type>; // exposition only
 }
 ```
 
@@ -266,8 +262,7 @@ namespace std {
 namespace std {
   template<class ERROR_TYPE, class... CARRIERS>
   inline constexpr bool $all-declare-v$ =
-      ($is-expected-with-error-v$<remove_cvref_t<CARRIERS>, ERROR_TYPE> &&
-       ...); // exposition only
+      ($is-expected-with-error-v$<remove_cvref_t<CARRIERS>, ERROR_TYPE> && ...); // exposition only
 }
 ```
 
@@ -308,8 +303,7 @@ namespace std {
 namespace std {
   template<class RETURNED, class... CARRIERS>
   inline constexpr bool $expected-failure-nothrow$ =
-      ($error-widens-nothrow$<typename RETURNED::error_type,
-                            remove_cvref_t<CARRIERS>>::value &&
+      ($error-widens-nothrow$<typename RETURNED::error_type, remove_cvref_t<CARRIERS>>::value &&
        ...) &&
       is_nothrow_move_constructible_v<typename RETURNED::error_type> &&
       is_nothrow_constructible_v<RETURNED, unexpect_t,
@@ -360,86 +354,65 @@ namespace std {
 namespace std {
   template<class VALUE_TYPE, class ERROR_TYPE>
   struct $expected-applicative-impl$ {
-    // @[transpose.expected.applicative]{- .sref}@, applicative instance for expected
+    // @[transpose.expected.applicative]@, applicative instance for expected
     template<class VALUE>
     [[nodiscard]] auto pure(this auto&&, VALUE&& value) noexcept(
         $expected-pure-nothrow$<VALUE_TYPE, VALUE, ERROR_TYPE>)
         -> $expected-pure-t$<VALUE_TYPE, VALUE, ERROR_TYPE>;
 
     template<class ERROR>
-      requires $raisable$<VALUE_TYPE, ERROR_TYPE, ERROR>
     [[nodiscard]] auto raise(this auto&&, ERROR&& error) noexcept(
         $raise-nothrow$<VALUE_TYPE, ERROR_TYPE, ERROR>)
         -> $raise-result-t$<VALUE_TYPE, ERROR_TYPE, ERROR>;
 
     template<class FUNCTION, class... CARRIERS>
-      requires(sizeof...(CARRIERS) > 0) && $all-declare-v$<ERROR_TYPE, CARRIERS...>
-    [[nodiscard]] auto
-    invoke(this auto&&, FUNCTION&& function, CARRIERS&&... operands) noexcept(
+    [[nodiscard]] auto invoke(this auto&&, FUNCTION&& function, CARRIERS&&... operands) noexcept(
         $invokes-nothrow-into$<
-            $expected-result-t$<
-                invoke_result_t<FUNCTION&, $expected-contained-t$<CARRIERS>...>,
-                ERROR_TYPE>,
+            $expected-result-t$<invoke_result_t<FUNCTION&, $expected-contained-t$<CARRIERS>...>,
+                              ERROR_TYPE>,
             FUNCTION&, $expected-contained-t$<CARRIERS>...> &&
         $expected-failure-nothrow$<
-            $expected-result-t$<
-                invoke_result_t<FUNCTION&, $expected-contained-t$<CARRIERS>...>,
-                ERROR_TYPE>,
+            $expected-result-t$<invoke_result_t<FUNCTION&, $expected-contained-t$<CARRIERS>...>,
+                              ERROR_TYPE>,
             CARRIERS...>)
-        -> $expected-result-t$<
-            invoke_result_t<FUNCTION&, $expected-contained-t$<CARRIERS>...>, ERROR_TYPE>;
+        -> $expected-result-t$<invoke_result_t<FUNCTION&, $expected-contained-t$<CARRIERS>...>,
+                             ERROR_TYPE>;
 
     template<class FUNCTION, class... CARRIERS>
-      requires(sizeof...(CARRIERS) > 0) &&
-              ($is-expected-v$<remove_cvref_t<CARRIERS>> || ...) &&
-              (!$all-declare-v$<ERROR_TYPE, CARRIERS...>) &&
-              $all-declare-or-bare-v$<ERROR_TYPE, CARRIERS...>
     [[nodiscard]] auto
     invoke(this auto&&, FUNCTION&& function, const CARRIERS&... operands) noexcept(
         $invokes-nothrow-into$<
-            $expected-result-t$<
-                invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
-                ERROR_TYPE>,
+            $expected-result-t$<invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
+                              ERROR_TYPE>,
             FUNCTION&, const $carrier-value-t$<CARRIERS>&...> &&
         $expected-failure-nothrow$<
-            $expected-result-t$<
-                invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
-                ERROR_TYPE>,
+            $expected-result-t$<invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
+                              ERROR_TYPE>,
             CARRIERS...>)
-        -> $expected-result-t$<
-            invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
-            ERROR_TYPE>;
+        -> $expected-result-t$<invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
+                             ERROR_TYPE>;
 
     template<class FUNCTION, class... CARRIERS>
-      requires(sizeof...(CARRIERS) > 0) &&
-              ($is-expected-v$<remove_cvref_t<CARRIERS>> || ...) &&
-              (!$all-declare-or-bare-v$<ERROR_TYPE, CARRIERS...>) &&
-              ($mixes-with-model$<$grade-of-t$<expected<VALUE_TYPE, ERROR_TYPE>>,
-                                CARRIERS> &&
-               ...)
     [[nodiscard]] auto
     invoke(this auto&&, FUNCTION&& function, const CARRIERS&... operands) noexcept(
         $invokes-nothrow-into$<
             $mixed-result-t$<
                 $grade-of-t$<expected<VALUE_TYPE, ERROR_TYPE>>,
                 $expected-result-t$<
-                    invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
-                    ERROR_TYPE>,
+                    invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>, ERROR_TYPE>,
                 CARRIERS...>,
             FUNCTION&, const $carrier-value-t$<CARRIERS>&...> &&
         $expected-failure-nothrow$<
             $mixed-result-t$<
                 $grade-of-t$<expected<VALUE_TYPE, ERROR_TYPE>>,
                 $expected-result-t$<
-                    invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
-                    ERROR_TYPE>,
+                    invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>, ERROR_TYPE>,
                 CARRIERS...>,
             CARRIERS...>)
         -> $mixed-result-t$<
             $grade-of-t$<expected<VALUE_TYPE, ERROR_TYPE>>,
-            $expected-result-t$<
-                invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
-                ERROR_TYPE>,
+            $expected-result-t$<invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
+                              ERROR_TYPE>,
             CARRIERS...>;
   }; // exposition only
 }
@@ -461,86 +434,65 @@ namespace std {
 namespace std {
   template<class VALUE_TYPE, class ERROR_TYPE>
   struct $accumulating-expected-applicative-impl$ {
-    // @[transpose.expected.accumulating]{- .sref}@, accumulating instance
+    // @[transpose.expected.accumulating]@, accumulating instance
     template<class VALUE>
     [[nodiscard]] auto pure(this auto&&, VALUE&& value) noexcept(
         $expected-pure-nothrow$<VALUE_TYPE, VALUE, ERROR_TYPE>)
         -> $expected-pure-t$<VALUE_TYPE, VALUE, ERROR_TYPE>;
 
     template<class ERROR>
-      requires $raisable$<VALUE_TYPE, ERROR_TYPE, ERROR>
     [[nodiscard]] auto raise(this auto&&, ERROR&& error) noexcept(
         $raise-nothrow$<VALUE_TYPE, ERROR_TYPE, ERROR>)
         -> $raise-result-t$<VALUE_TYPE, ERROR_TYPE, ERROR>;
 
     template<class FUNCTION, class... CARRIERS>
-      requires(sizeof...(CARRIERS) > 0) && $all-declare-v$<ERROR_TYPE, CARRIERS...>
-    [[nodiscard]] auto
-    invoke(this auto&&, FUNCTION&& function, CARRIERS&&... operands) noexcept(
+    [[nodiscard]] auto invoke(this auto&&, FUNCTION&& function, CARRIERS&&... operands) noexcept(
         $invokes-nothrow-into$<
-            $expected-result-t$<
-                invoke_result_t<FUNCTION&, $expected-contained-t$<CARRIERS>...>,
-                ERROR_TYPE>,
+            $expected-result-t$<invoke_result_t<FUNCTION&, $expected-contained-t$<CARRIERS>...>,
+                              ERROR_TYPE>,
             FUNCTION&, $expected-contained-t$<CARRIERS>...> &&
         $expected-accumulate-nothrow$<
-            $expected-result-t$<
-                invoke_result_t<FUNCTION&, $expected-contained-t$<CARRIERS>...>,
-                ERROR_TYPE>,
+            $expected-result-t$<invoke_result_t<FUNCTION&, $expected-contained-t$<CARRIERS>...>,
+                              ERROR_TYPE>,
             CARRIERS...>)
-        -> $expected-result-t$<
-            invoke_result_t<FUNCTION&, $expected-contained-t$<CARRIERS>...>, ERROR_TYPE>;
+        -> $expected-result-t$<invoke_result_t<FUNCTION&, $expected-contained-t$<CARRIERS>...>,
+                             ERROR_TYPE>;
 
     template<class FUNCTION, class... CARRIERS>
-      requires(sizeof...(CARRIERS) > 0) &&
-              ($is-expected-v$<remove_cvref_t<CARRIERS>> || ...) &&
-              (!$all-declare-v$<ERROR_TYPE, CARRIERS...>) &&
-              $all-declare-or-bare-v$<ERROR_TYPE, CARRIERS...>
     [[nodiscard]] auto
     invoke(this auto&&, FUNCTION&& function, const CARRIERS&... operands) noexcept(
         $invokes-nothrow-into$<
-            $expected-result-t$<
-                invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
-                ERROR_TYPE>,
+            $expected-result-t$<invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
+                              ERROR_TYPE>,
             FUNCTION&, const $carrier-value-t$<CARRIERS>&...> &&
         $expected-accumulate-nothrow$<
-            $expected-result-t$<
-                invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
-                ERROR_TYPE>,
+            $expected-result-t$<invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
+                              ERROR_TYPE>,
             CARRIERS...>)
-        -> $expected-result-t$<
-            invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
-            ERROR_TYPE>;
+        -> $expected-result-t$<invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
+                             ERROR_TYPE>;
 
     template<class FUNCTION, class... CARRIERS>
-      requires(sizeof...(CARRIERS) > 0) &&
-              ($is-expected-v$<remove_cvref_t<CARRIERS>> || ...) &&
-              (!$all-declare-or-bare-v$<ERROR_TYPE, CARRIERS...>) &&
-              ($mixes-with-model$<$grade-of-t$<expected<VALUE_TYPE, ERROR_TYPE>>,
-                                CARRIERS> &&
-               ...)
     [[nodiscard]] auto
     invoke(this auto&&, FUNCTION&& function, const CARRIERS&... operands) noexcept(
         $invokes-nothrow-into$<
             $mixed-result-t$<
                 $grade-of-t$<expected<VALUE_TYPE, ERROR_TYPE>>,
                 $expected-result-t$<
-                    invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
-                    ERROR_TYPE>,
+                    invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>, ERROR_TYPE>,
                 CARRIERS...>,
             FUNCTION&, const $carrier-value-t$<CARRIERS>&...> &&
         $expected-accumulate-nothrow$<
             $mixed-result-t$<
                 $grade-of-t$<expected<VALUE_TYPE, ERROR_TYPE>>,
                 $expected-result-t$<
-                    invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
-                    ERROR_TYPE>,
+                    invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>, ERROR_TYPE>,
                 CARRIERS...>,
             CARRIERS...>)
         -> $mixed-result-t$<
             $grade-of-t$<expected<VALUE_TYPE, ERROR_TYPE>>,
-            $expected-result-t$<
-                invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
-                ERROR_TYPE>,
+            $expected-result-t$<invoke_result_t<FUNCTION&, const $carrier-value-t$<CARRIERS>&...>,
+                              ERROR_TYPE>,
             CARRIERS...>;
   }; // exposition only
 }
@@ -550,8 +502,7 @@ namespace std {
 namespace std {
   template<class VALUE_TYPE, class ERROR_TYPE>
   struct $accumulating-expected-applicative-map$
-      : derive_applicative<
-            $accumulating-expected-applicative-impl$<VALUE_TYPE, ERROR_TYPE>> {
+      : derive_applicative<$accumulating-expected-applicative-impl$<VALUE_TYPE, ERROR_TYPE>> {
     using $accumulating-expected-applicative-impl$<VALUE_TYPE, ERROR_TYPE>::invoke;
     using $accumulating-expected-applicative-impl$<VALUE_TYPE, ERROR_TYPE>::pure;
     using $accumulating-expected-applicative-impl$<VALUE_TYPE, ERROR_TYPE>::raise;
@@ -560,3 +511,7 @@ namespace std {
 ```
 
 :::
+
+```{=latex}
+\endgroup
+```

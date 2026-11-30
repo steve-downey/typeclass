@@ -1,8 +1,12 @@
+```{=latex}
+\begingroup\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small}
+```
+
 ::: add
 
 ::: wording
 
-## Lattice operations [transpose.errset.lattice]{- .sref} {-}
+## Lattice operations [transpose.errset.lattice] {-}
 
 ```cpp
 template<class LEFT, class RIGHT>
@@ -36,12 +40,13 @@ template<class LEFT, class RIGHT>
 ```cpp
 template<class... ERRORS>
   [[nodiscard]] constexpr auto error_set_combine(
-      const error_set_of<ERRORS...>& lhs, const error_set_of<ERRORS...>& rhs) noexcept(noexcept(lhs.combined_with(rhs)))
+      const error_set_of<ERRORS...>& lhs,
+      const error_set_of<ERRORS...>& rhs) noexcept(noexcept(lhs.combined_with(rhs)))
       -> error_set_of<ERRORS...>;
 template<class... ERRORS>
-  constexpr auto combine_grade_evidence(const error_set_of<ERRORS...>& lhs,
-                                        const error_set_of<ERRORS...>& rhs) noexcept(noexcept(error_set_combine(lhs,
-                                                                                                                rhs)))
+  constexpr auto combine_grade_evidence(
+      const error_set_of<ERRORS...>& lhs,
+      const error_set_of<ERRORS...>& rhs) noexcept(noexcept(error_set_combine(lhs, rhs)))
       -> error_set_of<ERRORS...>;
 ```
 
@@ -77,8 +82,6 @@ namespace std {
 namespace std {
   template<class HANDLER, class VALUE, class H>
   struct handler_result_of {
-    // `HANDLER &`: apply_handler takes the handler by lvalue reference and
-    // invokes it in that category.
     using type = remove_cvref_t<invoke_result_t<HANDLER&, const H&>>;
   };
 }
@@ -100,8 +103,8 @@ namespace std {
 namespace std {
   template<class HANDLER, class VALUE, class GRADE, class... HANDLED>
   using $recover-return-t$ =
-      $rebind-grade-t$<VALUE, recover_final_grade_t<HANDLER, VALUE, GRADE,
-                                                  HANDLED...>>; // exposition only
+      $rebind-grade-t$<VALUE, recover_final_grade_t<HANDLER, VALUE, GRADE, HANDLED...>>; // exposition
+                                                                                       // only
 }
 ```
 
@@ -118,14 +121,12 @@ namespace std {
   struct $recover-nothrow$<HANDLER, VALUE, error_set_of<ERRORS...>, HANDLED...> {
     using final_grade =
         recover_final_grade_t<HANDLER, VALUE, error_set_of<ERRORS...>, HANDLED...>;
-    using returned =
-        $recover-return-t$<HANDLER, VALUE, error_set_of<ERRORS...>, HANDLED...>;
+    using returned = $recover-return-t$<HANDLER, VALUE, error_set_of<ERRORS...>, HANDLED...>;
     static constexpr bool value =
         (is_nothrow_invocable_v<HANDLER&, const HANDLED&> && ...) &&
         (is_nothrow_copy_constructible_v<ERRORS> && ...) &&
         is_nothrow_copy_constructible_v<final_grade> &&
-        is_nothrow_move_constructible_v<final_grade> &&
-        is_nothrow_copy_constructible_v<VALUE> &&
+        is_nothrow_move_constructible_v<final_grade> && is_nothrow_copy_constructible_v<VALUE> &&
         is_nothrow_move_constructible_v<VALUE> &&
         is_nothrow_constructible_v<returned, const VALUE&> &&
         (is_same_v<returned, VALUE> ||
@@ -156,3 +157,7 @@ namespace std {
 :::
 
 :::
+
+```{=latex}
+\endgroup
+```

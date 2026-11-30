@@ -481,6 +481,7 @@ concept traversable_object =
 //! \constraints Let `C` be the context `function` returns for an argument of
 //! type `$traversal-argument-t$<decltype(self), T>`. `self.traverse` accepts
 //! the object `applicative<C>` names, `function`, and `value`.
+//! \covers requires { self.traverse(applicative<remove_cvref_t<invoke_result_t<F&, traversal-argument-t<SELF, T>>>>, std::forward<F>(function), std::forward<T>(value)); }
 //! \effects Applies `function` to each element of `value` and transposes the
 //! resulting contextual values, preserving the shape of `value`. The element
 //! is presented through `$traversal-argument-t$<decltype(self), T>`. The
@@ -519,6 +520,7 @@ constexpr auto derive_traversable<Impl>::
 //! \constraints `element_type` is a context for which
 //! `applicative` names an applicative object, and `self.traverse` accepts that
 //! object, an identity function, and `value`.
+//! \covers requires { self.traverse(applicative<typename Impl::element_type>, identity{}, std::forward<T>(value)); }
 //! \effects Equivalent to traversing `value` with the identity function: a
 //! structure of contextual values becomes a single contextual value of the
 //! structure, preserving shape.
@@ -551,6 +553,7 @@ derive_traversable<Impl>::transpose(this auto &&self, T &&value) noexcept(
 //! type `$traversal-argument-t$<TRAVERSABLE_MAP, T>`.
 //! `traversable_map.traverse` accepts the object `applicative<C>` names,
 //! `function`, and `value`.
+//! \covers requires { traversable_map.traverse(applicative<traversal-context-t<TRAVERSABLE_MAP, T, F>>, std::forward<F>(function), std::forward<T>(value)); }
 //! \effects Traverses `value` using the traversable object `traversable_map`
 //! rather than `*this`. The element is presented through
 //! `$traversal-argument-t$<TRAVERSABLE_MAP, T>`. The applicative object is the
@@ -583,6 +586,7 @@ template <class TRAVERSABLE_MAP, class T, class F>
 
 //! \constraints `traversable_map.traverse(applicative_map, function, value)`,
 //! with `function` and `value` forwarded, is a valid expression.
+//! \covers requires { traversable_map.traverse(applicative_map, std::forward<F>(function), std::forward<T>(value)); }
 //! \effects-equiv
 template <class Impl>
 template <class TRAVERSABLE_MAP, class APPLICATIVE_MAP, class T, class F>
@@ -606,6 +610,7 @@ template <class TRAVERSABLE_MAP, class APPLICATIVE_MAP, class T, class F>
 //! `applicative` names an applicative object, and
 //! `self.traverse_with(traversable_map, identity{}, value)`, with `value`
 //! forwarded, is a valid expression.
+//! \covers requires { self.traverse_with(traversable_map, identity{}, std::forward<T>(value)); }
 //! \effects-equiv
 template <class Impl>
 template <class TRAVERSABLE_MAP, class T>

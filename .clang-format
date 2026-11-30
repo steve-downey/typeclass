@@ -87,7 +87,7 @@ BreakInheritanceList: BeforeColon
 BreakStringLiterals: true
 # Please update .markdownlint.yaml if this line is to be updated
 ColumnLimit:     119
-CommentPragmas:  '^ IWYU pragma:'
+CommentPragmas:  '^ IWYU pragma:|^! \\covers '
 CompactNamespaces: false
 ConstructorInitializerIndentWidth: 4
 ContinuationIndentWidth: 4

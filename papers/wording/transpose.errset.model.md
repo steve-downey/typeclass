@@ -1,8 +1,12 @@
+```{=latex}
+\begingroup\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small}
+```
+
 ::: add
 
 ::: wording
 
-## Registration as a grade model [transpose.errset.model]{- .sref} {-}
+## Registration as a grade model [transpose.errset.model] {-}
 
 ```cpp
 namespace std {
@@ -43,8 +47,7 @@ namespace std {
 namespace std {
   template<class... LEFT, class... RIGHT>
   struct grade_subsumes<error_set_of<LEFT...>, error_set_of<RIGHT...>>
-      : bool_constant<
-            error_set_subsumes_v<error_set_of<LEFT...>, error_set_of<RIGHT...>>> {};
+      : bool_constant<error_set_subsumes_v<error_set_of<LEFT...>, error_set_of<RIGHT...>>> {};
 }
 ```
 
@@ -107,3 +110,7 @@ namespace std {
 :::
 
 :::
+
+```{=latex}
+\endgroup
+```

@@ -2,7 +2,7 @@
 
 ::: wording
 
-## traverse [transpose.alg.traverse]{- .sref} {-}
+## traverse [transpose.alg.traverse] {-}
 
 ```cpp
 inline constexpr $unspecified$ traverse;

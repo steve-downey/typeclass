@@ -221,6 +221,7 @@ combine_grade_evidence(const EVIDENCE &lhs, const EVIDENCE & /*rhs*/) noexcept(
 //! `value` carries is either `unit_grade` or subsumes into `TARGET_GRADE`;
 //! and `value`'s carrier re-indexed at `TARGET_GRADE` is constructible from
 //! `value`.
+//! \covers is_same_v<grade-of-t<remove_cvref_t<CARRIER>>, unit_grade> || grade_subsumes_v<grade-of-t<remove_cvref_t<CARRIER>>, TARGET_GRADE>
 //! \effects-equiv
 //! \returns `value`'s carrier re-indexed at `TARGET_GRADE`, holding the same
 //! computation.

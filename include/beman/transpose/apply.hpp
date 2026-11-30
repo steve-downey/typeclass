@@ -788,6 +788,7 @@ concept applicative_object =
 //! the arguments, or `Impl` provides an `ap` and the application described
 //! in the *Effects* element below is well-formed, which requires that
 //! `function` be invocable with the values held by all of the arguments.
+//! \covers requires(const Impl& impl) { impl.invoke(std::forward<FUNCTION>(function), std::forward<FIRST_ARGUMENT>(first_argument), std::forward<REST_ARGUMENTS>(rest_arguments)...); } || invocable-through-ap<decltype(self), FUNCTION, FIRST_ARGUMENT, REST_ARGUMENTS...>
 //! \effects Lifts `function` into the context and applies it to the
 //! arguments, left to right. If `Impl` provides `invoke`, the effect is that
 //! of `Impl`'s own `invoke`; otherwise `function` is embedded with `pure` and
@@ -853,6 +854,7 @@ template <class FUNCTION, class FIRST_ARGUMENT, class... REST_ARGUMENTS>
 //! one argument in the context. The second alternative is satisfied only
 //! where the context can hold a callable, so `ap` does not participate in
 //! overload resolution for a context that cannot.
+//! \covers requires(const Impl& impl) { impl.ap(std::forward<FUNCTION_IN_CONTEXT>(function), std::forward<ARGUMENT_IN_CONTEXT>(argument)); } || requires(const Impl& impl) { impl.invoke(applicative_eval, std::forward<FUNCTION_IN_CONTEXT>(function), std::forward<ARGUMENT_IN_CONTEXT>(argument)); }
 //! \effects Applies the callable held by `function` to the value held by
 //! `argument`. If `Impl` provides `ap`, the effect is that of `Impl`'s own
 //! `ap`; otherwise the application is expressed through `Impl`'s `invoke`.
@@ -898,6 +900,7 @@ template <class FUNCTION_IN_CONTEXT, class ARGUMENT_IN_CONTEXT>
 //! \constraints `Impl` provides either a `map` accepting `function` and
 //! `argument`, or an `invoke` accepting `function` and `argument`, whether
 //! native to `Impl` or derived from `Impl`'s basis.
+//! \covers requires(const Impl& impl) { impl.map(std::forward<FUNCTION>(function), std::forward<ARGUMENT>(argument)); } || requires { self.invoke(std::forward<FUNCTION>(function), std::forward<ARGUMENT>(argument)); }
 //! \effects If `Impl` provides `map`, the effect is that of `Impl`'s own
 //! `map`; otherwise the application is expressed through the object's own
 //! `invoke`, available for either half of the dual basis.
@@ -932,6 +935,7 @@ template <class FUNCTION, class ARGUMENT>
 
 //! \constraints `Impl` provides either a `lift` accepting `value`, or a
 //! `pure` accepting `value`.
+//! \covers requires(const Impl& impl) { impl.lift(std::forward<VALUE>(value)); } || requires { self.pure(std::forward<VALUE>(value)); }
 //! \effects If `Impl` provides `lift`, the effect is that of `Impl`'s own
 //! `lift`; otherwise `value` is lifted into the context using the object's
 //! own `pure`, which `Impl` is required to provide directly.
@@ -957,6 +961,7 @@ derive_applicative<Impl>::lift(this auto &&self, VALUE &&value) noexcept(
 //! \constraints `Impl` provides either a `zip_with` accepting `function` and
 //! the two arguments, or an `invoke` accepting `function` and the two
 //! arguments, whether native to `Impl` or derived from `Impl`'s basis.
+//! \covers requires(const Impl& impl) { impl.zip_with(std::forward<FUNCTION>(function), std::forward<FIRST_ARGUMENT>(first_argument), std::forward<SECOND_ARGUMENT>(second_argument)); } || requires { self.invoke(std::forward<FUNCTION>(function), std::forward<FIRST_ARGUMENT>(first_argument), std::forward<SECOND_ARGUMENT>(second_argument)); }
 //! \effects If `Impl` provides `zip_with`, the effect is that of `Impl`'s
 //! own `zip_with`; otherwise the application is expressed through the
 //! object's own `invoke`, available for either half of the dual basis.
@@ -1003,6 +1008,7 @@ template <class FUNCTION, class FIRST_ARGUMENT, class SECOND_ARGUMENT>
 //! callable that ignores its first parameter and returns its second,
 //! together with `first_argument` and `second_argument` -- an `invoke`
 //! native to `Impl` or derived from `Impl`'s basis.
+//! \covers requires(const Impl& impl) { impl.discard_first(std::forward<FIRST_ARGUMENT>(first_argument), std::forward<SECOND_ARGUMENT>(second_argument)); } || requires { self.invoke(discard_first_eval, std::forward<FIRST_ARGUMENT>(first_argument), std::forward<SECOND_ARGUMENT>(second_argument)); }
 //! \effects If `Impl` provides `discard_first`, the effect is that of
 //! `Impl`'s own `discard_first`; otherwise the application is expressed
 //! through the object's own `invoke`, applying a callable that discards the
@@ -1048,6 +1054,7 @@ template <class FIRST_ARGUMENT, class SECOND_ARGUMENT>
 //! callable that returns its first parameter and ignores its second,
 //! together with `first_argument` and `second_argument` -- an `invoke`
 //! native to `Impl` or derived from `Impl`'s basis.
+//! \covers requires(const Impl& impl) { impl.discard_second(std::forward<FIRST_ARGUMENT>(first_argument), std::forward<SECOND_ARGUMENT>(second_argument)); } || requires { self.invoke(discard_second_eval, std::forward<FIRST_ARGUMENT>(first_argument), std::forward<SECOND_ARGUMENT>(second_argument)); }
 //! \effects If `Impl` provides `discard_second`, the effect is that of
 //! `Impl`'s own `discard_second`; otherwise the application is expressed
 //! through the object's own `invoke`, applying a callable that returns the
@@ -1091,6 +1098,7 @@ template <class FIRST_ARGUMENT, class SECOND_ARGUMENT>
 // \rSec3[transpose.applicative.grade]{Grade re-indexing}
 
 //! \constraints `value` can be re-indexed to `TARGET_GRADE`.
+//! \covers requires { grade_subsume<TARGET_GRADE>(std::forward<CARRIER>(value)); }
 //! \effects-equiv
 //! \remarks An instance that does not participate in grading still provides
 //! this member. Such a carrier is graded by the empty set, the only licensed
@@ -1113,6 +1121,7 @@ derive_applicative<Impl>::subsume(this auto &&, CARRIER &&value) noexcept(
 //! \constraints `applicative_map.invoke(function, first_argument,
 //! rest_arguments...)`, with each argument forwarded in its own value
 //! category, is a valid expression.
+//! \covers requires { applicative_map.invoke(std::forward<FUNCTION>(function), std::forward<FIRST_ARGUMENT>(first_argument), std::forward<REST_ARGUMENTS>(rest_arguments)...); }
 //! \effects-equiv
 template <class Impl>
 template <class APPLICATIVE_MAP, class FUNCTION, class FIRST_ARGUMENT,
@@ -1146,6 +1155,7 @@ template <class APPLICATIVE_MAP, class FUNCTION, class FIRST_ARGUMENT,
 //! \constraints `APPLICATIVE_MAP.invoke(function, first_argument,
 //! rest_arguments...)`, with each argument forwarded in its own value
 //! category, is a valid expression.
+//! \covers requires { APPLICATIVE_MAP.invoke(std::forward<FUNCTION>(function), std::forward<FIRST_ARGUMENT>(first_argument), std::forward<REST_ARGUMENTS>(rest_arguments)...); }
 //! \effects-equiv
 template <class Impl>
 template <const auto &APPLICATIVE_MAP, class FUNCTION, class FIRST_ARGUMENT,
