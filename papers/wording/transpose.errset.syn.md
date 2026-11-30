@@ -1,3 +1,7 @@
+```{=latex}
+\begingroup\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small}
+```
+
 ::: add
 
 ```cpp
@@ -19,8 +23,7 @@ namespace std {
 ```cpp
 namespace std {
   template<class T, class... ERRORS>
-  inline constexpr bool $error-set-has-v$ =
-      (is_same_v<T, ERRORS> || ...); // exposition only
+  inline constexpr bool $error-set-has-v$ = (is_same_v<T, ERRORS> || ...); // exposition only
 }
 ```
 
@@ -53,29 +56,21 @@ namespace std {
   template<class... ERRORS>
   class error_set_of {
   public:
-    // @[transpose.errset.obs]{- .sref}@, observers
+    // @[transpose.errset.obs]@, observers
     template<class ERROR> static constexpr auto contains() noexcept -> bool;
 
-    // @[transpose.errset.cons]{- .sref}@, constructors
+    // @[transpose.errset.cons]@, constructors
     template<class ERROR>
-      requires($error-set-has-v$<remove_cvref_t<ERROR>, ERRORS...>)
     constexpr error_set_of(ERROR&& error) noexcept(
         is_nothrow_constructible_v<remove_cvref_t<ERROR>, ERROR> &&
         $error-set-nothrow-move-v$<ERRORS...>);
     template<class... NARROWER>
-      requires(sizeof...(NARROWER) > 0) &&
-              (!is_same_v<error_set_of<NARROWER...>, error_set_of<ERRORS...>>) &&
-              ($error-set-has-v$<NARROWER, ERRORS...> && ...)
     constexpr error_set_of(const error_set_of<NARROWER...>& narrower) noexcept(
         $error-set-nothrow-copy-v$<NARROWER...> && $error-set-nothrow-move-v$<ERRORS...>);
-    // @[transpose.errset.obs]{- .sref}@, observers
-    template<class ERROR>
-      requires($error-set-has-v$<ERROR, ERRORS...>)
-    constexpr auto holds() const noexcept -> bool;
+    // @[transpose.errset.obs]@, observers
+    template<class ERROR> constexpr auto holds() const noexcept -> bool;
 
-    template<class ERROR>
-      requires($error-set-has-v$<ERROR, ERRORS...>)
-    constexpr auto witness() const noexcept -> const optional<ERROR>&;
+    template<class ERROR> constexpr auto witness() const noexcept -> const optional<ERROR>&;
 
     constexpr auto witness_count() const noexcept -> size_t;
 
@@ -84,7 +79,7 @@ namespace std {
         noexcept($error-set-nothrow-copy-v$<ERRORS...> &&
                  $error-set-nothrow-invocable-v$<HANDLER, ERRORS...>) -> decltype(auto);
 
-    // @[transpose.errset.ops]{- .sref}@, operations
+    // @[transpose.errset.ops]@, operations
     friend auto operator==(const error_set_of&, const error_set_of&) -> bool = default;
 
     [[nodiscard]] constexpr auto combined_with(const error_set_of& other) const
@@ -105,3 +100,7 @@ namespace std {
 :::
 
 :::
+
+```{=latex}
+\endgroup
+```

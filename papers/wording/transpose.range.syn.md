@@ -1,3 +1,7 @@
+```{=latex}
+\begingroup\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small}
+```
+
 ::: add
 
 ```cpp
@@ -10,15 +14,7 @@ namespace std {
 
     template<class APPLICATIVE, class FUNCTION, class VALUES>
     [[nodiscard]] constexpr auto traverse(this auto&&, const APPLICATIVE& applicative,
-                                          FUNCTION&& function, VALUES&& values)
-      requires same_as<remove_cvref_t<VALUES>, vector<VALUE_TYPE>> &&
-               invocable<FUNCTION&,
-                         $traversal-argument-t$<vector_traversable_impl, VALUES>> &&
-               applicative_object_for<
-                   APPLICATIVE,
-                   remove_cvref_t<invoke_result_t<
-                       FUNCTION&,
-                       $traversal-argument-t$<vector_traversable_impl, VALUES>>>>;
+                                          FUNCTION&& function, VALUES&& values);
   }; // exposition only
 }
 ```
@@ -32,11 +28,14 @@ namespace std {
 ```cpp
 namespace std {
   template<class VALUE_TYPE>
-  struct $vector-traversable-map$
-      : derive_traversable<$vector-traversable-impl$<VALUE_TYPE>> {
+  struct $vector-traversable-map$ : derive_traversable<$vector-traversable-impl$<VALUE_TYPE>> {
     using $vector-traversable-impl$<VALUE_TYPE>::traverse;
   }; // exposition only
 }
 ```
 
 :::
+
+```{=latex}
+\endgroup
+```

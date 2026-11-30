@@ -2,7 +2,7 @@
 
 ::: wording
 
-## Operations [transpose.errset.ops]{- .sref} {-}
+## Operations [transpose.errset.ops] {-}
 
 ```cpp
 friend auto operator==(const error_set_of&, const error_set_of&) -> bool = default;
@@ -26,7 +26,7 @@ namespace std {
   template<>
   class error_set_of<> {
   public:
-    // @[transpose.errset.empty]{- .sref}@, the empty error set
+    // @[transpose.errset.empty]@, the empty error set
     error_set_of() = delete;
 
     template<class ERROR> static constexpr auto contains() noexcept -> bool;

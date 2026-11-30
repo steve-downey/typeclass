@@ -1177,6 +1177,40 @@ definition's lexical position.
   line of `mixes-with-model`'s definition sits nine columns short of its
   arguments.
 
+- 2026-11-30 — Regenerated with specgen 0.58.0, up from 0.21.1. The
+  normative text is unchanged. The output changed in four ways:
+  - A requires-clause that an item states as *Constraints* no longer appears
+    in the synopsis, so each constraint is stated once.
+    `derive_traversable`'s members lost the visible clauses this way.
+  - Plain `//` implementation comments inside a class body no longer reach
+    the synopsis (`derive_traversable`'s "Alternate-core" note,
+    the `HANDLER &` note in `handler_result_of`).
+  - Code is reflowed for a `\small` listing font. Each fragment now carries
+    the raw-LaTeX group that sets that font.
+  - `std::forward` and `std::move` keep their qualifier, as in the draft.
+
+  Two changes were needed in this repo. First, the mpark backend no longer
+  writes the old `{- .sref}` spelling for proposed stable names: every
+  heading came out as `.sref`, and mpark/wg21 warned about all of them. The
+  render now passes `--new-root transpose`. Second, the render passes
+  `--warnings-as-errors`, since it produces no warnings.
+  The new drift validator printed 45 notes, one for each derived conjunct
+  that it could not find in the authored *Constraints* or *Mandates* prose.
+  Each one was checked against its prose and claimed with `\covers`, so the
+  render now prints only the `to_variant` note. A claim must stay on one
+  line, so the `.clang-format` files exempt `//! \covers` lines from comment
+  reflow.
+  One cosmetic defect remains, filed as steve-downey/specgen#481: the formatter wraps
+  a trailing `// exposition only` onto a second line when the declaration is
+  long (`$recover-return-t$` in `transpose.errset.lattice.md`,
+  `$collapse-nothrow$` in `transpose.errset.recover.md`).
+  Checking this regeneration also turned up an older leak that validation
+  never reported: five of `recover`'s `detail` helpers are rendered as public
+  `std::` names in `transpose.errset.lattice.md`, so the 2026-09-06 entry's
+  claim that "no raw implementation name reaches the wording any more" does
+  not hold for them. Filed as steve-downey/typeclass#57, with the tool gap as
+  steve-downey/specgen#482.
+
 ---
 
 ## wording-visible-internals

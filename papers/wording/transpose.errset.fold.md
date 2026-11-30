@@ -1,15 +1,22 @@
+```{=latex}
+\begingroup\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small}
+```
+
 ::: add
 
 ::: wording
 
-## fold_witnesses [transpose.errset.fold]{- .sref} {-}
+## fold_witnesses [transpose.errset.fold] {-}
 
 ```cpp
 template<class ACC, class HANDLER, class... ERRORS>
   [[nodiscard]] constexpr auto fold_witnesses(
       const error_set_of<ERRORS...>& errors, ACC init,
-      HANDLER&& handler) noexcept((is_nothrow_invocable_r_v<ACC, HANDLER&, ACC&&, const ERRORS&> && ...) &&
-                                  is_nothrow_move_constructible_v<ACC> && is_nothrow_move_assignable_v<ACC>) -> ACC;
+      HANDLER&&
+          handler) noexcept((is_nothrow_invocable_r_v<ACC, HANDLER&, ACC&&, const ERRORS&> &&
+                             ...) &&
+                            is_nothrow_move_constructible_v<ACC> &&
+                            is_nothrow_move_assignable_v<ACC>) -> ACC;
 ```
 
 [x]{.pnum} *Mandates*: For every alternative `E` of the set, `handler` is invocable with `(ACC&&, const E&)` and the result converts to `ACC`.
@@ -23,3 +30,7 @@ template<class ACC, class HANDLER, class... ERRORS>
 :::
 
 :::
+
+```{=latex}
+\endgroup
+```

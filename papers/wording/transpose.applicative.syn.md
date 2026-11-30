@@ -1,3 +1,7 @@
+```{=latex}
+\begingroup\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\small}
+```
+
 ::: add
 
 ::: wording
@@ -33,12 +37,11 @@ inline constexpr $unspecified$ discard_second_eval;
 ```cpp
 namespace std {
   template<class IMPL, class SELF, class FUNCTION, class... ARGUMENTS>
-  inline constexpr bool $applicative-invoke-nothrow$ =
-      requires($impl-ref-t$<IMPL, SELF> impl) {
-        impl.invoke(declval<FUNCTION>(), declval<ARGUMENTS>()...);
-      } ? requires($impl-ref-t$<IMPL, SELF> impl) {
-        { impl.invoke(declval<FUNCTION>(), declval<ARGUMENTS>()...) } noexcept;
-      } : $nothrow-invocable-through-ap$<SELF, FUNCTION, ARGUMENTS...>; // exposition only
+  inline constexpr bool $applicative-invoke-nothrow$ = requires($impl-ref-t$<IMPL, SELF> impl) {
+    impl.invoke(declval<FUNCTION>(), declval<ARGUMENTS>()...);
+  } ? requires($impl-ref-t$<IMPL, SELF> impl) {
+    { impl.invoke(declval<FUNCTION>(), declval<ARGUMENTS>()...) } noexcept;
+  } : $nothrow-invocable-through-ap$<SELF, FUNCTION, ARGUMENTS...>; // exposition only
 }
 ```
 
@@ -54,9 +57,7 @@ namespace std {
   inline constexpr bool $applicative-ap-nothrow$ = requires($impl-ref-t$<IMPL, SELF> impl) {
     impl.ap(declval<FUNCTION_IN_CONTEXT>(), declval<ARGUMENT_IN_CONTEXT>());
   } ? requires($impl-ref-t$<IMPL, SELF> impl) {
-    {
-      impl.ap(declval<FUNCTION_IN_CONTEXT>(), declval<ARGUMENT_IN_CONTEXT>())
-    } noexcept;
+    { impl.ap(declval<FUNCTION_IN_CONTEXT>(), declval<ARGUMENT_IN_CONTEXT>()) } noexcept;
   } : requires($impl-ref-t$<IMPL, SELF> impl) {
     {
       impl.invoke(applicative_eval, declval<FUNCTION_IN_CONTEXT>(),
@@ -75,14 +76,13 @@ namespace std {
 ```cpp
 namespace std {
   template<class IMPL, class SELF, class FUNCTION, class ARGUMENT>
-  inline constexpr bool $applicative-map-nothrow$ =
-      requires($impl-ref-t$<IMPL, SELF> impl) {
-        impl.map(declval<FUNCTION>(), declval<ARGUMENT>());
-      } ? requires($impl-ref-t$<IMPL, SELF> impl) {
-        { impl.map(declval<FUNCTION>(), declval<ARGUMENT>()) } noexcept;
-      } : requires(SELF& self) {
-        { self.invoke(declval<FUNCTION>(), declval<ARGUMENT>()) } noexcept;
-      }; // exposition only
+  inline constexpr bool $applicative-map-nothrow$ = requires($impl-ref-t$<IMPL, SELF> impl) {
+    impl.map(declval<FUNCTION>(), declval<ARGUMENT>());
+  } ? requires($impl-ref-t$<IMPL, SELF> impl) {
+    { impl.map(declval<FUNCTION>(), declval<ARGUMENT>()) } noexcept;
+  } : requires(SELF& self) {
+    { self.invoke(declval<FUNCTION>(), declval<ARGUMENT>()) } noexcept;
+  }; // exposition only
 }
 ```
 
@@ -95,14 +95,13 @@ namespace std {
 ```cpp
 namespace std {
   template<class IMPL, class SELF, class VALUE>
-  inline constexpr bool $applicative-lift-nothrow$ =
-      requires($impl-ref-t$<IMPL, SELF> impl) {
-        impl.lift(declval<VALUE>());
-      } ? requires($impl-ref-t$<IMPL, SELF> impl) {
-        { impl.lift(declval<VALUE>()) } noexcept;
-      } : requires(SELF& self) {
-        { self.pure(declval<VALUE>()) } noexcept;
-      }; // exposition only
+  inline constexpr bool $applicative-lift-nothrow$ = requires($impl-ref-t$<IMPL, SELF> impl) {
+    impl.lift(declval<VALUE>());
+  } ? requires($impl-ref-t$<IMPL, SELF> impl) {
+    { impl.lift(declval<VALUE>()) } noexcept;
+  } : requires(SELF& self) {
+    { self.pure(declval<VALUE>()) } noexcept;
+  }; // exposition only
 }
 ```
 
@@ -114,23 +113,18 @@ namespace std {
 
 ```cpp
 namespace std {
-  template<class IMPL, class SELF, class FUNCTION, class FIRST_ARGUMENT,
-           class SECOND_ARGUMENT>
-  inline constexpr bool $applicative-zip-with-nothrow$ =
-      requires($impl-ref-t$<IMPL, SELF> impl) {
-        impl.zip_with(declval<FUNCTION>(), declval<FIRST_ARGUMENT>(),
-                      declval<SECOND_ARGUMENT>());
-      } ? requires($impl-ref-t$<IMPL, SELF> impl) {
-        {
-          impl.zip_with(declval<FUNCTION>(), declval<FIRST_ARGUMENT>(),
-                        declval<SECOND_ARGUMENT>())
-        } noexcept;
-      } : requires(SELF& self) {
-        {
-          self.invoke(declval<FUNCTION>(), declval<FIRST_ARGUMENT>(),
-                      declval<SECOND_ARGUMENT>())
-        } noexcept;
-      }; // exposition only
+  template<class IMPL, class SELF, class FUNCTION, class FIRST_ARGUMENT, class SECOND_ARGUMENT>
+  inline constexpr bool $applicative-zip-with-nothrow$ = requires($impl-ref-t$<IMPL, SELF> impl) {
+    impl.zip_with(declval<FUNCTION>(), declval<FIRST_ARGUMENT>(), declval<SECOND_ARGUMENT>());
+  } ? requires($impl-ref-t$<IMPL, SELF> impl) {
+    {
+      impl.zip_with(declval<FUNCTION>(), declval<FIRST_ARGUMENT>(), declval<SECOND_ARGUMENT>())
+    } noexcept;
+  } : requires(SELF& self) {
+    {
+      self.invoke(declval<FUNCTION>(), declval<FIRST_ARGUMENT>(), declval<SECOND_ARGUMENT>())
+    } noexcept;
+  }; // exposition only
 }
 ```
 
@@ -147,13 +141,10 @@ namespace std {
       requires($impl-ref-t$<IMPL, SELF> impl) {
         impl.discard_first(declval<FIRST_ARGUMENT>(), declval<SECOND_ARGUMENT>());
       } ? requires($impl-ref-t$<IMPL, SELF> impl) {
-        {
-          impl.discard_first(declval<FIRST_ARGUMENT>(), declval<SECOND_ARGUMENT>())
-        } noexcept;
+        { impl.discard_first(declval<FIRST_ARGUMENT>(), declval<SECOND_ARGUMENT>()) } noexcept;
       } : requires(SELF& self) {
         {
-          self.invoke(discard_first_eval, declval<FIRST_ARGUMENT>(),
-                      declval<SECOND_ARGUMENT>())
+          self.invoke(discard_first_eval, declval<FIRST_ARGUMENT>(), declval<SECOND_ARGUMENT>())
         } noexcept;
       }; // exposition only
 }
@@ -172,13 +163,10 @@ namespace std {
       requires($impl-ref-t$<IMPL, SELF> impl) {
         impl.discard_second(declval<FIRST_ARGUMENT>(), declval<SECOND_ARGUMENT>());
       } ? requires($impl-ref-t$<IMPL, SELF> impl) {
-        {
-          impl.discard_second(declval<FIRST_ARGUMENT>(), declval<SECOND_ARGUMENT>())
-        } noexcept;
+        { impl.discard_second(declval<FIRST_ARGUMENT>(), declval<SECOND_ARGUMENT>()) } noexcept;
       } : requires(SELF& self) {
         {
-          self.invoke(discard_second_eval, declval<FIRST_ARGUMENT>(),
-                      declval<SECOND_ARGUMENT>())
+          self.invoke(discard_second_eval, declval<FIRST_ARGUMENT>(), declval<SECOND_ARGUMENT>())
         } noexcept;
       }; // exposition only
 }
@@ -216,7 +204,7 @@ namespace std {
   struct derive_applicative : protected Impl {
     using Impl::pure;
 
-    // @[transpose.applicative.basis]{- .sref}@, basis operations
+    // @[transpose.applicative.basis]@, basis operations
     template<class FUNCTION, class FIRST_ARGUMENT, class... REST_ARGUMENTS>
     [[nodiscard]] constexpr auto invoke(
         this auto&& self, FUNCTION&& function, FIRST_ARGUMENT&& first_argument,
@@ -224,104 +212,56 @@ namespace std {
                                                                                 decltype(self),
                                                                                 FUNCTION,
                                                                                 FIRST_ARGUMENT,
-                                                                                REST_ARGUMENTS...>)
-      requires requires(const Impl& impl) {
-        impl.invoke(forward<FUNCTION>(function),
-                    forward<FIRST_ARGUMENT>(first_argument),
-                    forward<REST_ARGUMENTS>(rest_arguments)...);
-      } || $invocable-through-ap$<decltype(self), FUNCTION, FIRST_ARGUMENT,
-                                REST_ARGUMENTS...>;
+                                                                                REST_ARGUMENTS...>);
 
     template<class FUNCTION_IN_CONTEXT, class ARGUMENT_IN_CONTEXT>
     [[nodiscard]] constexpr auto ap(
         this auto&& self, FUNCTION_IN_CONTEXT&& function,
         ARGUMENT_IN_CONTEXT&&
-            argument) noexcept($applicative-ap-nothrow$<Impl, decltype(self),
-                                                      FUNCTION_IN_CONTEXT,
-                                                      ARGUMENT_IN_CONTEXT>)
-      requires requires(const Impl& impl) {
-        impl.ap(forward<FUNCTION_IN_CONTEXT>(function),
-                forward<ARGUMENT_IN_CONTEXT>(argument));
-      } || requires(const Impl& impl) {
-        impl.invoke(applicative_eval, forward<FUNCTION_IN_CONTEXT>(function),
-                    forward<ARGUMENT_IN_CONTEXT>(argument));
-      };
+            argument) noexcept($applicative-ap-nothrow$<Impl, decltype(self), FUNCTION_IN_CONTEXT,
+                                                      ARGUMENT_IN_CONTEXT>);
 
-    // @[transpose.applicative.derived]{- .sref}@, derived operations
+    // @[transpose.applicative.derived]@, derived operations
     template<class FUNCTION, class ARGUMENT>
     [[nodiscard]] constexpr auto map(
         this auto&& self, FUNCTION&& function,
-        ARGUMENT&& argument) noexcept($applicative-map-nothrow$<Impl, decltype(self),
-                                                              FUNCTION, ARGUMENT>)
-      requires requires(const Impl& impl) {
-        impl.map(forward<FUNCTION>(function), forward<ARGUMENT>(argument));
-      } || requires {
-        self.invoke(forward<FUNCTION>(function), forward<ARGUMENT>(argument));
-      };
+        ARGUMENT&& argument) noexcept($applicative-map-nothrow$<Impl, decltype(self), FUNCTION,
+                                                              ARGUMENT>);
 
     template<class VALUE>
     [[nodiscard]] constexpr auto lift(this auto&& self, VALUE&& value) noexcept(
-        $applicative-lift-nothrow$<Impl, decltype(self), VALUE>)
-      requires requires(const Impl& impl) { impl.lift(forward<VALUE>(value)); } ||
-               requires { self.pure(forward<VALUE>(value)); };
+        $applicative-lift-nothrow$<Impl, decltype(self), VALUE>);
 
     template<class FUNCTION, class FIRST_ARGUMENT, class SECOND_ARGUMENT>
     [[nodiscard]] constexpr auto zip_with(
         this auto&& self, FUNCTION&& function, FIRST_ARGUMENT&& first_argument,
         SECOND_ARGUMENT&&
             second_argument) noexcept($applicative-zip-with-nothrow$<Impl, decltype(self),
-                                                                   FUNCTION,
-                                                                   FIRST_ARGUMENT,
-                                                                   SECOND_ARGUMENT>)
-      requires requires(const Impl& impl) {
-        impl.zip_with(forward<FUNCTION>(function),
-                      forward<FIRST_ARGUMENT>(first_argument),
-                      forward<SECOND_ARGUMENT>(second_argument));
-      } || requires {
-        self.invoke(forward<FUNCTION>(function),
-                    forward<FIRST_ARGUMENT>(first_argument),
-                    forward<SECOND_ARGUMENT>(second_argument));
-      };
+                                                                   FUNCTION, FIRST_ARGUMENT,
+                                                                   SECOND_ARGUMENT>);
 
     template<class FIRST_ARGUMENT, class SECOND_ARGUMENT>
     [[nodiscard]] constexpr auto discard_first(
         this auto&& self, FIRST_ARGUMENT&& first_argument,
         SECOND_ARGUMENT&&
-            second_argument) noexcept($applicative-discard-first-nothrow$<Impl,
-                                                                        decltype(self),
+            second_argument) noexcept($applicative-discard-first-nothrow$<Impl, decltype(self),
                                                                         FIRST_ARGUMENT,
-                                                                        SECOND_ARGUMENT>)
-      requires requires(const Impl& impl) {
-        impl.discard_first(forward<FIRST_ARGUMENT>(first_argument),
-                           forward<SECOND_ARGUMENT>(second_argument));
-      } || requires {
-        self.invoke(discard_first_eval, forward<FIRST_ARGUMENT>(first_argument),
-                    forward<SECOND_ARGUMENT>(second_argument));
-      };
+                                                                        SECOND_ARGUMENT>);
 
     template<class FIRST_ARGUMENT, class SECOND_ARGUMENT>
     [[nodiscard]] constexpr auto discard_second(
         this auto&& self, FIRST_ARGUMENT&& first_argument,
         SECOND_ARGUMENT&&
-            second_argument) noexcept($applicative-discard-second-nothrow$<Impl,
-                                                                         decltype(self),
+            second_argument) noexcept($applicative-discard-second-nothrow$<Impl, decltype(self),
                                                                          FIRST_ARGUMENT,
-                                                                         SECOND_ARGUMENT>)
-      requires requires(const Impl& impl) {
-        impl.discard_second(forward<FIRST_ARGUMENT>(first_argument),
-                            forward<SECOND_ARGUMENT>(second_argument));
-      } || requires {
-        self.invoke(discard_second_eval, forward<FIRST_ARGUMENT>(first_argument),
-                    forward<SECOND_ARGUMENT>(second_argument));
-      };
+                                                                         SECOND_ARGUMENT>);
 
-    // @[transpose.applicative.grade]{- .sref}@, grade re-indexing
+    // @[transpose.applicative.grade]@, grade re-indexing
     template<class TARGET_GRADE, class CARRIER>
     [[nodiscard]] constexpr auto subsume(this auto&&, CARRIER&& value) noexcept(
-        noexcept(grade_subsume<TARGET_GRADE>(forward<CARRIER>(value))))
-      requires requires { grade_subsume<TARGET_GRADE>(forward<CARRIER>(value)); };
+        noexcept(grade_subsume<TARGET_GRADE>(std::forward<CARRIER>(value))));
 
-    // @[transpose.applicative.delegate]{- .sref}@, delegated application
+    // @[transpose.applicative.delegate]@, delegated application
     template<class APPLICATIVE_MAP, class FUNCTION, class FIRST_ARGUMENT,
              class... REST_ARGUMENTS>
     [[nodiscard]] constexpr auto invoke_with(
@@ -329,19 +269,14 @@ namespace std {
         FIRST_ARGUMENT&& first_argument,
         REST_ARGUMENTS&&... rest_arguments) noexcept(noexcept(applicative_map
                                                                   .invoke(
-                                                                      forward<FUNCTION>(
+                                                                      std::forward<FUNCTION>(
                                                                           function),
-                                                                      forward<
+                                                                      std::forward<
                                                                           FIRST_ARGUMENT>(
                                                                           first_argument),
-                                                                      forward<
+                                                                      std::forward<
                                                                           REST_ARGUMENTS>(
-                                                                          rest_arguments)...)))
-      requires requires {
-        applicative_map.invoke(forward<FUNCTION>(function),
-                               forward<FIRST_ARGUMENT>(first_argument),
-                               forward<REST_ARGUMENTS>(rest_arguments)...);
-      };
+                                                                          rest_arguments)...)));
 
     template<const auto& APPLICATIVE_MAP, class FUNCTION, class FIRST_ARGUMENT,
              class... REST_ARGUMENTS>
@@ -349,19 +284,14 @@ namespace std {
         this auto&&, FUNCTION&& function, FIRST_ARGUMENT&& first_argument,
         REST_ARGUMENTS&&... rest_arguments) noexcept(noexcept(APPLICATIVE_MAP
                                                                   .invoke(
-                                                                      forward<FUNCTION>(
+                                                                      std::forward<FUNCTION>(
                                                                           function),
-                                                                      forward<
+                                                                      std::forward<
                                                                           FIRST_ARGUMENT>(
                                                                           first_argument),
-                                                                      forward<
+                                                                      std::forward<
                                                                           REST_ARGUMENTS>(
-                                                                          rest_arguments)...)))
-      requires requires {
-        APPLICATIVE_MAP.invoke(forward<FUNCTION>(function),
-                               forward<FIRST_ARGUMENT>(first_argument),
-                               forward<REST_ARGUMENTS>(rest_arguments)...);
-      };
+                                                                          rest_arguments)...)));
   };
 }
 ```
@@ -430,3 +360,7 @@ concept applicative_object =
 :::
 
 :::
+
+```{=latex}
+\endgroup
+```

@@ -1,4 +1,4 @@
-specgen 0.21.1 (git 842067268757813d64bc834138d39bccb1a42921)
+specgen 0.58.0 (git 0d034bcdb6acb5702a629ce42cb209743ac1c602)
 clang args: -std=c++2c
--I/home/sdowney/src/steve-downey/typeclass/recover-set-elimination-stack/include
+-I/home/sdowney/src/typeclass/main/include
 --gcc-toolchain=/home/sdowney/install/gcc-16

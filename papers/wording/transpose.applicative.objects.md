@@ -2,7 +2,7 @@
 
 ::: wording
 
-## Operation objects [transpose.applicative.objects]{- .sref} {-}
+## Operation objects [transpose.applicative.objects] {-}
 
 ```cpp
 inline constexpr $unspecified$ invoke;
