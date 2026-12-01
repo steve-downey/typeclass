@@ -5400,6 +5400,43 @@ ordered by type name, so `E` and `E&` would be two members.
   cannot be accumulated in place; the accumulator has to own, which is the
   proposed resolution's `error_set<E>` reached from another side. Not a
   ruling.
+- 2026-12-01 — `error_type` is the template argument, and `value_type` is
+  not. Steve: `expected<T, E&>::error_type` being a reference sounds like
+  the problem `optional<T&>::value_type` being one would have caused, but
+  it is not. Measured in the vendored tree at `eb4a636`:
+  `expected<T&, E>::value_type` is `T`; `error_type` is `E` on every
+  specialization, so `E&` for a reference error; and the type that owns an
+  error, `error_value_type`, is private and exposition-only, used for
+  `error_or`'s result and `bad_expected_access`.
+  *Reading, mine, to be confirmed,* of why it is not the same problem. A
+  member type can answer one of two questions: what would I hold, or what
+  would I rebind with. For the side an instance is over, generic code asks
+  the first, and `value_type` answers it. The other side is carried, and
+  what carries it is the rebind: `expected<U, error_type>`, and the
+  same-error test on `and_then`. Answering the first question there would
+  make `transform` on an `expected<T, E&>` return an owning
+  `expected<U, E>`, a copy nobody asked for. So each member gives the
+  reading its side needs under the default focus
+  ([instance-focus-selection](#instance-focus-selection)), and a flipped
+  instance would want the other reading of each, which exists for neither
+  under a public name.
+  *What it means here.* This library reads `error_type` for the first
+  question in several places: the `std::optional<ERROR_TYPE>` accumulators,
+  `Joined`, the witnesses of `error_set_of`. Those are the sites the
+  entries above found, and what they want is the held type,
+  `remove_cvref_t<error_type>`, since `error_value_type` cannot be named
+  from outside. The same-alternative cores want the argument, to rebind
+  with. Both readings are needed, at different sites, and the proposed
+  resolution already divides them that way.
+  It is also what the note under
+  [context-family-keying](#context-family-keying) leans on when it says a
+  wrapper's reference argument declares that it lends that side: true only
+  because `error_type` kept the argument reading. On the value side the
+  same fact has to come from `decltype(*e)`.
+  *Reminder (Steve):* there is still no coherent account of
+  `optional<T&&>`, should it ever exist. Noted here because it would be a
+  wrapper that does not own its referent and yet reads as an rvalue, which
+  is the one thing a lending type was said to rule out.
 
 ---
 
