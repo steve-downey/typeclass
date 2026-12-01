@@ -5697,8 +5697,9 @@ the more important things he could be doing: there is a coherent theory, he
 thinks, but it is not properly written down, and seeing it in code obscures
 the essence with the accidents surrounding it. Doing it deliberately should
 not be as hard as it is, since so many of the decisions end up having been
-made for you. He wants it pulled out of this log soon, to be discussed more
-broadly.
+made for you (meant as the benefit to an author who follows the rules; see
+the Log). He wants it pulled out of this log soon, to be discussed more
+broadly, as a pattern.
 The pieces were worked out on 2026-12-01 across the logs of two other
 questions, where they arose, and are scattered there. This entry is the
 index to them, so that pulling them out is a matter of following it. Where,
@@ -5744,9 +5745,38 @@ and in what form, is Steve's to decide and is not decided here.
 - A wrapper over `T&&`, which would give and not lend, and for which the
   standard's two precedents disagree
   ([reference-error-grade](#reference-error-grade)).
-- Which of the decisions in `optional<T&>` and `expected<T&, E>` are the
-  theory and which were made for them by the interface of the owning
-  template they specialize. Nobody has gone through them with that
-  question.
+- Which decisions the rules make for an author and which they leave.
+  Nobody has gone through `optional<T&>` and `expected<T&, E>` sorting
+  them. The plan's
+  [model-disagreement](../coordination/reference-semantics-plan.md#model-disagreement)
+  lists where the two differ, and each difference is either a decision the
+  rules leave open or one of the two not following them.
 **Log:**
 - 2026-12-01 — Raised, with the index above. Nothing extracted yet.
+- 2026-12-01 — Correction (Steve) to how the Note was first read. "So many
+  decisions end up having been made for you" is the benefit and not the
+  complaint: the audience is the author of a new rebinding reference type,
+  who, following the rules, finds there are far fewer decisions of their
+  own left to make. What is to be written down is a Pattern, or an Idiom,
+  in the pattern-language sense.
+  *What that changes, mine.* The shape is a pattern's and the index above
+  fills it. The name is the term. The context is a type that must refer
+  and be reseated. The problem is that the read is authored, with the
+  `boost::optional<T&>` defect as what going wrong looks like. The forces
+  are owning, lending and giving, and the two facts that pull apart. The
+  solution is the rules. The consequences include the limits, that it is
+  no drop-in for a pointer. The known uses are `optional<T&>`,
+  `expected<T&, E>`, `unexpected<E&>`, and by degrees `reference_wrapper`,
+  `span` and `function_ref`; `tuple<T&>` is the neighbouring pattern it is
+  not.
+  And the test of it is the one Steve names: hand the rules to someone
+  writing such a type and count what is left for them to decide. From the
+  model as the plan lists it, the rules settle storage, what construction
+  binds to and refuses, copying, assignment, constness, the value category
+  of the read, conversion to an owner, what the value-returning observers
+  return, what comparison compares, `value_type`, and the lending
+  declaration. Left to the author, as far as can be seen from here:
+  whether there is an empty state, what the other side of the type is, and
+  whatever the unsettled item above turns out to hold. That count has not
+  been checked against a type written from the rules; it is read off two
+  that were written before them.
