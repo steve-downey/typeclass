@@ -48,8 +48,9 @@ and `expected<T&, E>`. beman.optional and beman.expected are vendored as the
 models ([vendoring](../vendoring.md)). Stages
 [vendoring](reference-semantics-plan.md#vendoring),
 [model-pin](reference-semantics-plan.md#model-pin),
-[current-state](reference-semantics-plan.md#current-state) and
-[soft-failure](reference-semantics-plan.md#soft-failure) are done. Everything
+[current-state](reference-semantics-plan.md#current-state),
+[soft-failure](reference-semantics-plan.md#soft-failure) and
+[shallow-move](reference-semantics-plan.md#shallow-move) are done. Everything
 after them waits on the open questions the plan links:
 nine in [`docs/transpose/decisions.md`](../transpose/decisions.md), starting
 at [context-family-keying](../transpose/decisions.md#context-family-keying),

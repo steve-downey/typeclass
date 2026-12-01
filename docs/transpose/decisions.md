@@ -4955,6 +4955,25 @@ mixing point, where `rebind_grade` today makes a `std::expected`.
   allocator-aware one above all, where "the default allocator" is a wrong
   answer nobody chose; and what the result is when a ruling calls for a
   reference context and the family has none, as `std::expected` has not.
+- 2026-12-01 — Observation from the move-stealing audit (stage
+  [shallow-move](../coordination/reference-semantics-plan.md#shallow-move)).
+  The reading half of the adaptation is where a referent would be stolen.
+  The library never moves from an owning operand by `std::move(*operand)`;
+  it forwards the operand and reads it, `*std::forward<OPERAND>(operand)`,
+  so the wrapper's rvalue accessor decides whether the value expires with
+  the wrapper. An adaptation that is handed the operand has to keep that
+  property, and one written as "read the value, then cast it to the
+  operand's category" (`std::forward_like`, or `std::move` of an lvalue
+  read) is the `boost::optional<T&>` defect, supplied by the user. Two
+  things follow for the shape of the extension point. The read takes the
+  operand with its value category and returns what the wrapper returns; the
+  library does not add an rvalue cast to what comes back. And the property
+  can be checked where the adaptation is registered: for a wrapper whose
+  element is declared a reference, the read of an rvalue wrapper is an
+  lvalue reference. `reference_model.test.cpp` asserts exactly that of the
+  beman types; the same assertion, as a requirement on the adaptation,
+  turns a foreign wrapper with a deep rvalue accessor into a registration
+  that does not compile. Not a ruling.
 
 ---
 
@@ -5222,6 +5241,21 @@ ordered by type name, so `E` and `E&` would be two members.
   members, and a mixing point copies the referent into the joined carrier.
   The same-alternative cores still carry `E&` verbatim, as the lazy carrier
   spelling carries any alternative. Not a ruling.
+- 2026-12-01 — Observation from the move-stealing audit (stage
+  [shallow-move](../coordination/reference-semantics-plan.md#shallow-move)).
+  The cores keep the failure they will return in a `std::optional<ERROR_TYPE>`
+  and returned it as `std::move(*failure)`. With `ERROR_TYPE = E&` that
+  optional refers to the operand's error object, an lvalue operand's
+  included, so the return was a move from the caller's error wherever the
+  result's error alternative owns: the mixing point of the proposed
+  resolution, exactly. The returns are now `*std::move(failure)`, which
+  copies there and binds where the result carries `E&`. The accumulating
+  core has a second problem the rewrite does not touch:
+  `accumulated = combine_grade_evidence(*accumulated, *this_one)` assigns a
+  temporary, which an `optional<E&>` cannot be rebound to. A reference error
+  cannot be accumulated in place; the accumulator has to own, which is the
+  proposed resolution's `error_set<E>` reached from another side. Not a
+  ruling.
 
 ---
 

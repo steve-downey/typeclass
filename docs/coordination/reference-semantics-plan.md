@@ -89,10 +89,37 @@ The tests carry about 1,200 uses of the std types, 1,091 of them in
 are in `optional.hpp` and `expected.hpp`: `remove_cvref_t` on a callable's
 result before it is wrapped; `contained_ref_t` adding `const`;
 `const std::optional<A>&` parameters with the element spelled `const A&`;
-`value_type` and `error_type` read as the held types; `std::move(*x)` on an
-error or an accumulator, which is access-then-move and is the form the model
-forbids for a wrapper that may hold a reference; default construction of a
-result, which `expected<T&, E>` does not have.
+`value_type` and `error_type` read as the held types; default construction of
+a result, which `expected<T&, E>` does not have. A sixth, `std::move(*x)` on
+an error or an accumulator, is gone: see the next paragraph.
+
+**Nothing moves from a referent, and one spelling that would have is
+removed.** An rvalue wrapper over a reference says nothing about the object
+it refers to. Code that reads the wrapper and then moves the result,
+`std::move(*x)`, moves from an object the wrapper was only lent. That is the
+`boost::optional<T&>` defect, where assigning an expiring `optional<T&>` to an
+`optional<U>` moved out of the referent, and it is what beman.expected's
+review guides call access-then-move. The safe spelling moves the wrapper and
+then reads it, `*std::move(x)`, which leaves the value category to the
+wrapper's own rvalue accessor: `T&&` where it owns, `T&` where it lends. For
+an owning wrapper the two are the same expression in effect, and nobody can
+tell them apart by reading. Audited 2026-12-01, by behavior on GCC 16 with
+libstdc++ and Clang 23 and 24 with libc++:
+
+| Where | Finding |
+| ----- | ------- |
+| `std::optional<T&>` in both standard libraries: converting construction and assignment to `optional<T>`, `value`, `value_or`, `transform`, `and_then` from an rvalue | Referent kept. |
+| beman.optional and beman.expected: the same, on the value and the error side, from `unexpected<E&>`, and for `expected<void, E&>` | Referent kept. 35 probes, none moved. |
+| `invoke`, `fmap`, `bind` on an rvalue `std::optional<T&>` with a callable that takes its argument by value | Referent kept. `forward_contained` was already `*std::forward<OPERAND>(operand)`. |
+| `alt`, `transpose`, `traverse` on a reference context | Not callable, so nothing to steal; each is an open question in the table above. |
+| `expected.hpp`, eight returns of the form `std::move(*failure)`, `std::move(*accumulated)`, `std::move(*evidence)`, `std::move(*produced)` | Latent. The wrapper is a `std::optional<ERROR_TYPE>` or the continuation's own result, which own their value for every type `std::expected` admits. With `ERROR_TYPE = E&` the accumulator refers to the *operand's* error, an lvalue operand's included, and the return would have moved from it wherever the result's error alternative owns. Rewritten to `*std::move(x)`. |
+| `error_set.hpp`, two in `collapse` | Not reachable: the accumulator holds a decayed result. Rewritten anyway, so that a search for the spelling in `include/beman/transpose` finds nothing. |
+| `forward_at`, `zip_list`, the `vector` traversal | Access-then-move on a container element, and correct: `std::array` and `std::vector` own their elements and cannot hold a reference, and their `operator[]` is not ref-qualified, so the wrapper-first spelling would silently stop moving. They are safe because no instance is registered for a structure that borrows (`span`, a view). One that was would steal from the underlying range the same way, since a view is nearly always an rvalue. |
+| fingertree and tree_algorithms | Every `std::move(*x)` is on an optional the function made or was passed by value, over an owning type. Two of the open questions would change that: see their logs. |
+
+The repair needed no ruling, as [soft-failure](#soft-failure) did not: no
+answer to any open question lets an instance move from a referent. It is
+stage [shallow-move](#shallow-move).
 
 **Toolchains.** The vendored headers and both new tests compile on GCC 13 to
 17 and Clang 19 to 23, at C++23 and C++26, on libstdc++ and libc++. GCC 12
@@ -136,7 +163,29 @@ The assertion that can now be written is in the current-state file.
 `eliminate` was checked for the same shape and does not have it: it decays
 its arms before joining them, which is its own entry in the table above.
 
-### Stage 5 — [beman-instances](#beman-instances) {#beman-instances}
+### Stage 5 — [shallow-move](#shallow-move) {#shallow-move}
+
+Done; it needed no ruling. The access-then-move returns in `expected.hpp`
+and `error_set.hpp` are `*std::move(x)`, and
+[`reference_shallow_move.test.cpp`](../../tests/beman/transpose/reference_shallow_move.test.cpp)
+runs each instance operation that accepts a reference context today on an
+rvalue one, with a callable that takes its argument by value, and checks that
+the referent was not moved from. A control checks that an owning operand
+still is. The model's half, the wrappers' own conversions, assignments and
+rvalue observers on both the value and the error side, is in
+`reference_model.test.cpp`.
+
+That file is permanent, unlike the current-state file. A stage that makes a
+new operation reachable for a reference context adds its case there, with the
+referent's identity or moved-from state checked and not only its value.
+
+What the rewritten returns do with a reference error cannot be tested until
+an instance exists for a context that has one, which is stage
+[beman-instances](#beman-instances). Until then they are covered by the
+existing suite, which they do not change, and by the search: `std::move(*`
+finds nothing in `include/beman/transpose`.
+
+### Stage 6 — [beman-instances](#beman-instances) {#beman-instances}
 
 Needs [context-family-keying](../transpose/decisions.md#context-family-keying).
 Instances of everything `optional.hpp` and `expected.hpp` register, for the
@@ -156,12 +205,19 @@ types today; the tests become templates over the family, or typed test cases,
 before the second family is added, so that the second family is a list entry
 and not a second copy of the suite.
 
+The adaptation reads an operand's value and error from the whole operand,
+forwarded, and never from an lvalue it then moves; that is the rule of stage
+[shallow-move](#shallow-move), and for a family the library cannot name it is
+the adaptation's author who has to keep it. See the log of
+[context-family-keying](../transpose/decisions.md#context-family-keying).
+
 Done when: every instance test passes for both families; the goldens are
 unchanged for std; the wording regenerates to the same fragments, or the
 difference is the one the keying ruling predicted; the beman block of the
-current-state file is gone.
+current-state file is gone; `reference_shallow_move.test.cpp` has a beman
+half, with `expected<T&, E>` and `expected<T, E&>` operands.
 
-### Stage 6 — [reference-rulings](#reference-rulings) {#reference-rulings}
+### Stage 7 — [reference-rulings](#reference-rulings) {#reference-rulings}
 
 Needs the six questions in the table above, plus
 [reference-error-grade](../transpose/decisions.md#reference-error-grade). Each
@@ -182,23 +238,26 @@ grade, each of which is local.
 
 Done when: the current-state file is deleted; the law suite runs over
 `optional<T&>` and `expected<T&, E>` with referents whose identity is checked,
-not only their value; no `std::move(*x)` remains on a wrapper that can hold a
-reference.
+not only their value, and with a callable that takes its argument by value
+on an rvalue context, so that a moved-from referent fails a law and not only
+[`reference_shallow_move.test.cpp`](../../tests/beman/transpose/reference_shallow_move.test.cpp);
+no `std::move(*x)` on a wrapper that can hold a reference, in any of the
+three libraries.
 
-### Stage 7 — [internal-family](#internal-family) {#internal-family}
+### Stage 8 — [internal-family](#internal-family) {#internal-family}
 
 Needs [library-made-context](../transpose/decisions.md#library-made-context)
 for the public signatures; the internal uses need nothing. Every `optional`
 and `expected` the libraries make for their own purposes is the beman one.
 
-### Stage 8 — [consumers](#consumers) {#consumers}
+### Stage 9 — [consumers](#consumers) {#consumers}
 
 Needs [lookup-result-reference](#lookup-result-reference) and
 [child-slot-family](#child-slot-family). fingertree and tree_algorithms take
 up the reference model where it pays: lookups that return a reference instead
 of a copy, and child slots that hold a reference instead of a pointer.
 
-### Stage 9 — [upstream](#upstream) {#upstream}
+### Stage 10 — [upstream](#upstream) {#upstream}
 
 Runs alongside the others. Send the carried CMake change to both upstreams.
 Report to beman.expected what this work finds in it; so far the `= delete`
@@ -340,6 +399,18 @@ surface is Paper C's.
   `search`, `min` and `max`, with the rvalue overload returning by value;
   no change to the operations that return a tree. A change to Paper C's
   surface, so Steve's call. Not a ruling.
+- 2026-12-01 — Observation from stage [shallow-move](#shallow-move). The
+  container's own `std::move(*x)` and `std::move(x->member)` are all on a
+  `View`, a `Split` or a `Digit` the function has just built, which owns
+  what it holds; nothing there can reach a caller's object today. Under the
+  proposed resolution the referent is `const`, so a leftover `std::move` on
+  the result of a lookup would not steal. It would copy, silently, which is
+  the cost the change exists to remove; the test for it is a copy count, as
+  the tree tests already keep, and not a moved-from check. `head` and
+  `search` are written as "build the view or the split, then move the
+  element out of it", and that element is a copy in a temporary: a
+  reference-returning `search` cannot be the same body with a different
+  return type.
 
 ### child-slot-family
 
@@ -360,3 +431,13 @@ beman.transpose; taking beman.optional there means linking it directly.
   requires anyway since nothing is constructed through a reference wrapper.
   Whether the explicit tier may depend on beman.optional is a Paper D
   independence question and is Steve's call. Not a ruling.
+- 2026-12-01 — Observation from stage [shallow-move](#shallow-move).
+  `binary_payload_model::node` and `fixed_binary_payload_model::node` in
+  `tree_typeclasses.hpp` take their children as `std::optional<rebind<U>>`
+  by value and pass `std::move(*left)` on. Those are subtrees the traversal
+  has just built, so the move is right today. If a slot of reference `A`
+  ever reaches a signature like that, the same line reads through a lent
+  node: with the `const` referent proposed here it copies a whole subtree
+  without saying so, and with a mutable one it would move a node out of the
+  tree being projected. The binding path of `make_slot` takes the slot
+  whole, `*std::move(slot)`, for the same reason the instances do.
