@@ -5067,6 +5067,27 @@ mixing point, where `rebind_grade` today makes a `std::expected`.
   one for the vocabulary a standard trait can express, P4270's included,
   and does not stop the library knowing more where it has somewhere to
   keep it.
+- 2026-12-01 — Scope (Steve): owning, lending and giving are questions
+  about wrappers and types with reference semantics only. For a type with
+  value semantics the same properties are already part of the value
+  category in the type system: `struct { int val; }` can have simple and
+  correct `val()` overloads, and needs none of the three words.
+  *Notes, mine.* The language already gives both answers for a data member,
+  checked on GCC 16: a member of object type takes the value category and
+  the constness of the object it is read from, and a member of reference
+  type is an lvalue whatever it is read from, with the constness of its
+  own type. That holds for a `T&&` member too, so the language has an
+  answer for owning and for lending and none for giving. A wrapper over a
+  reference stores a pointer and presents it through a function, and so
+  has to restate by hand, in its ref-qualified overloads, what a reference
+  member would have had for nothing; the `boost::optional<T&>` defect was
+  that restatement done wrongly. What is left for a declaration is the one
+  case neither rule covers, a handle that owns through an indirection and
+  reads as an lvalue, which is why the default is "does not lend".
+  So nothing is asked of the owning contexts, and the instances need no
+  case for them: reading the wrapper whole
+  ([shallow-move](../coordination/reference-semantics-plan.md#shallow-move))
+  is the value-category rule.
 
 ---
 
