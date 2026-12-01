@@ -3365,6 +3365,10 @@ applies.
 a normalization problem for senders, not a trait fix. Revisit after
 `collect` lands and after the monad-basis work has its sender-shaped
 (demo) carrier tests.
+**Log:**
+- 2026-12-01 — [instance-focus-selection](#instance-focus-selection) asks
+  whether the channel is choosable: `let_error` and `let_stopped` are the
+  same question on the other two channels.
 
 ---
 
@@ -5410,3 +5414,62 @@ conforming Traversable must be able to traverse into.
   works in terms of the beman types. Whether that reaches the signatures
   listed in the Note, or stops at what the library does inside them, is
   still the question here.
+
+---
+
+## instance-focus-selection
+
+**Question:** May a context with more than one parameter have instances over
+a parameter other than the default one, and how does a caller choose?
+**Status:** OPEN 2026-12-01
+**Note:** Raised by Steve, from the observation that lending is a property of
+one read ([context-family-keying](#context-family-keying), 2026-12-01), the
+way the default monad instance for `expected` looks at one side. Every
+instance here has one focus: the value of `optional` and `expected`, the
+element of `vector`. `expected` has a second parameter and nothing is an
+instance over it. There is no instance of anything for `std::pair`. The
+sender instance has one channel, because the demonstration type has only one.
+*Suggested (Steve):* a flipped set of instances for the either-shaped
+contexts and for `pair`, and something for senders that makes the channel
+the monadic operations run over choosable. The types are special enough,
+`Either` and `pair` both, that two is the most a context will want and
+generic code sees one.
+**Log:**
+- 2026-12-01 — Raised. What the library already has that bears on it, as
+  observation and not design.
+  *There is a precedent for a second instance on one carrier, and it is not a
+  wrapper type.* `accumulating_applicative<std::expected<T, E>>` is a second
+  lookup variable keyed on the same type as `applicative`, and the
+  `*_with` verbs take any object. A flipped instance in that shape is another
+  variable or another object, with no `Flip<expected<T, E>>` to convert to
+  and from, which fits the rule that operands are read in place and never
+  converted.
+  *Part of the flipped set for `expected` exists under other names.* The
+  monad over the error is `or_else` for `bind`, `transform_error` for
+  `fmap`, `unexpected` for `pure`. Its short-circuit is the value. That is
+  the disjunction: `alt(a, b)` yields the leftmost value and otherwise
+  carries every operand's evidence at the join of their grades, which is
+  the accumulating applicative over the error with the join fixed as the
+  function. So one question a flipped set raises is whether `alternative`
+  for `expected` is its own basis or the flipped instance seen from the
+  value side.
+  *Senders already have the families.* `let_value`, `let_error` and
+  `let_stopped` are three binds, and `then`, `upon_error` and `upon_stopped`
+  three maps, over three channels of one context; the third channel carries
+  no value, so its focus is the unit. A channel-indexed instance names
+  something P2300 has spelled three times. It meets
+  [sender-monad-instance](#sender-monad-instance), still open, whose
+  normalization problem is the same on every channel, and
+  [sender-error-grade](#sender-error-grade), since choosing the error
+  channel as the focus and reading it as a grade are two uses of one
+  parameter.
+  *`pair` needs the other side to be a monoid.* The applicative over one
+  member of a `pair` has to combine the other, which is the writer; the
+  monoid objects are here, and a `pair` instance would take one explicitly.
+  Flipped, it takes one for the other member.
+  *Each focus has its own lending fact,* which is where this started: the
+  flipped instance over `expected<T, E&>` reads a lent error, and the
+  default one over the same type does not read it at all.
+  Not in the scope of the reference-semantics plan, and
+  [grading-footprint](#grading-footprint) applies as it does to
+  sender-error-grade. Not a ruling.
