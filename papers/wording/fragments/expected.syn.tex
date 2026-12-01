@@ -6,6 +6,9 @@ namespace std {
   // \ref{expected.unexpected}, class template \tcode{unexpected}
   template<class E> class unexpected;
 
+  // \ref{expected.un.ref}, partial specialization of \tcode{unexpected} for lvalue reference types
+  template<class E> class unexpected<E&>;
+
   // \ref{expected.bad}, class template \tcode{bad_expected_access}
   template<class E> class bad_expected_access;
 
@@ -23,5 +26,8 @@ namespace std {
 
   // \ref{expected.void}, partial specialization of \tcode{expected} for \tcode{void} types
   template<class T, class E> requires is_void_v<T> class expected<T, E>;    // partially freestanding
+
+  // \ref{expected.ref}, partial specialization of \tcode{expected} for lvalue reference types
+  template<class T, class E> class expected<T&, E>;                         // partially freestanding
 }
 \end{codeblock}

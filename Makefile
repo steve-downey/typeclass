@@ -196,7 +196,12 @@ WORDING_DIR := papers/wording
 WORDING_FRAGMENTS := \
     $(addprefix $(WORDING_DIR)/fragments/,$(addsuffix .tex,$(WORDING_CLAUSES)))
 
-SPECGEN_CLANG_ARGS := -std=c++2c -Iinclude
+# The wording shows the standard's expansion of a configuration macro, not
+# whichever one the standard library specgen's Clang finds happens to give:
+# BEMAN_EXPECTED_CONSTEXPR_EXCEPTION is `constexpr` in the draft, which is
+# what this feature-test macro selects. The value is libstdc++ 16's.
+SPECGEN_CLANG_ARGS := -std=c++2c -Iinclude \
+    -D__cpp_lib_constexpr_exceptions=202502L
 ifneq ($(SPECGEN_GCC_TOOLCHAIN),)
 SPECGEN_CLANG_ARGS += --gcc-toolchain=$(SPECGEN_GCC_TOOLCHAIN)
 endif

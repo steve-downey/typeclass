@@ -14,18 +14,12 @@ namespace std {
     constexpr unexpected(const unexpected&) = default;
     constexpr unexpected(unexpected&&) = default;
 
-    template<class Err = E>
-    constexpr explicit unexpected(Err&& e) noexcept(is_nothrow_constructible_v<E, Err>);
+    template<class Err = E> constexpr explicit unexpected(Err&& e);
 
-    template<class... Args>
-    constexpr explicit unexpected(in_place_t, Args&&... args) noexcept(
-        is_nothrow_constructible_v<E, Args...>);
+    template<class... Args> constexpr explicit unexpected(in_place_t, Args&&... args);
 
     template<class U, class... Args>
-    constexpr explicit unexpected(
-        in_place_t, initializer_list<U> il,
-        Args&&... args) noexcept(is_nothrow_constructible_v<E, initializer_list<U>&,
-                                                            Args...>);
+    constexpr explicit unexpected(in_place_t, initializer_list<U> il, Args&&... args);
 
     constexpr unexpected& operator=(const unexpected&) = default;
     constexpr unexpected& operator=(unexpected&&) = default;
@@ -40,25 +34,25 @@ namespace std {
     template<class E2>
     friend constexpr bool operator==(const unexpected& x, const unexpected<E2>& y);
 
-    friend constexpr void swap(unexpected& x,
-                               unexpected& y) noexcept(noexcept(x.swap(y)));
+    friend constexpr void swap(unexpected& x, unexpected& y) noexcept(noexcept(x.swap(y)));
 
   private:
     E @\exposid{unex}@; // \expos
   };
+
+  template<class E> unexpected(E) -> unexpected<E>;
 }
 \end{codeblock}
 
 \pnum
 A program that instantiates the definition of \tcode{unexpected} for a non-object type other than an lvalue reference type, an array type, a specialization of \tcode{unexpected}, or a cv-qualified type is ill-formed.
 
-
 \rSec3[expected.un.cons]{Constructors}
 
 \indexlibraryctor{unexpected}%
 \begin{itemdecl}
 template<class Err = E>
-  constexpr explicit unexpected(Err&& e) noexcept(is_nothrow_constructible_v<E, Err>);
+  constexpr explicit unexpected(Err&& e);
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -82,7 +76,7 @@ Any exception thrown by the initialization of \exposid{unex}.
 \indexlibraryctor{unexpected}%
 \begin{itemdecl}
 template<class... Args>
-  constexpr explicit unexpected(in_place_t, Args&&... args) noexcept(is_nothrow_constructible_v<E, Args...>);
+  constexpr explicit unexpected(in_place_t, Args&&... args);
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -102,8 +96,7 @@ Any exception thrown by the initialization of \exposid{unex}.
 \indexlibraryctor{unexpected}%
 \begin{itemdecl}
 template<class U, class... Args>
-  constexpr explicit unexpected(in_place_t, initializer_list<U> il,
-                                Args&&... args) noexcept(is_nothrow_constructible_v<E, initializer_list<U>&, Args...>);
+  constexpr explicit unexpected(in_place_t, initializer_list<U> il, Args&&... args);
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -234,7 +227,6 @@ An object of type \tcode{unexpected<E\&>} holds a pointer to an object of type \
 \pnum
 A program that instantiates the definition of \tcode{unexpected<E\&>} for a referenced type that is not an object type, an array type, or a specialization of \tcode{unexpected} is ill-formed. Unlike the primary template, \tcode{E} may be a cv-qualified type.
 
-
 \indexlibraryctor{unexpected}%
 \begin{itemdecl}
 template<class G = E>
@@ -246,9 +238,8 @@ template<class G = E>
 \constraints
 \begin{itemize}
 \item \tcode{is_same_v<remove_cvref_t<G>, unexpected>} is \tcode{false},
-\item \tcode{is_same_v<remove_cvref_t<G>, in_place_t>} is \tcode{false},
-\item \tcode{is_constructible_v<E\&, G>} is \tcode{true}, and
-\item \tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{false}.
+\item \tcode{is_same_v<remove_cvref_t<G>, in_place_t>} is \tcode{false}, and
+\item \tcode{is_constructible_v<E\&, G>} is \tcode{true}.
 \end{itemize}
 
 \pnum
@@ -257,7 +248,7 @@ Initializes \exposid{unex} with \tcode{addressof(static_cast<E\&>(std::forward<G
 
 \pnum
 \remarks
-A constructor for which \tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{true} — one that would bind \tcode{E\&} to a temporary — is defined as deleted.
+This constructor is defined as deleted if \tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{true}.
 \end{itemdescr}
 
 \indexlibraryctor{unexpected}%
@@ -269,11 +260,15 @@ template<class G = E>
 \begin{itemdescr}
 \pnum
 \constraints
-\tcode{is_constructible_v<E\&, G>} is \tcode{true} and \tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{false}.
+\tcode{is_constructible_v<E\&, G>} is \tcode{true}.
 
 \pnum
 \effects
 Initializes \exposid{unex} with \tcode{addressof(static_cast<E\&>(std::forward<G>(e)))}.
+
+\pnum
+\remarks
+This constructor is defined as deleted if \tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{true}.
 \end{itemdescr}
 
 \indexlibrarymember{error}{unexpected}%

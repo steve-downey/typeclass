@@ -246,7 +246,7 @@ namespace std {
 template<class T, class E>
 class expected<T&, E> {
   public:
-    using value_type      = T&;
+    using value_type      = T;
     using error_type      = E;
     using unexpected_type = unexpected<E>;
     template<class U>
@@ -441,7 +441,7 @@ is the other half, tracked separately.
 The implementation was built against a numbered decision log. The decisions
 that shape the interface are argued here, so LEWG can poll against the numbers.
 
-\section{Rebind on assignment, never assign-through (D1)}
+\section{Rebind on assignment, never assign-through}
 
 Assignment to an engaged \tcode{expected<T\&, E>} rebinds the internal pointer.
 It does not assign through to the referent.
@@ -459,7 +459,7 @@ the same question for \tcode{optional<T\&>}, and the survey behind it
 \tcode{emplace} rebinds too --- it is the only thing it can do --- and
 \tcode{swap} exchanges the two pointers and leaves the referents alone.
 
-\section{Shallow \tcode{const} (D2)}
+\section{Shallow \tcode{const}}
 
 A \tcode{const expected<T\&, E>} yields a non-\tcode{const} \tcode{T\&} from
 \tcode{operator*}. The binding is \tcode{const}; the referent is not. The model
@@ -472,7 +472,7 @@ promises ``I will not touch your data.'' But a reference never made that
 promise --- a \tcode{T* const} does not either --- and the mistake is in
 reading \tcode{const} on a handle as \tcode{const} on the referent.
 
-\section{Dangling constructors are deleted, with a diagnostic (D3)}
+\section{Dangling constructors are deleted, with a diagnostic}
 
 Every constructor that would bind \tcode{T\&} (or \tcode{E\&}) to a temporary is
 deleted, guarded by \tcode{reference_constructs_from_temporary_v}
@@ -493,7 +493,7 @@ provenance is no longer available to the constraint. Accepting xvalues while
 rejecting prvalues would therefore require information this interface cannot
 recover, so both are conservatively rejected.
 
-\section{References in the error position, by relaxation not specialization (D4)}
+\section{References in the error position, by relaxation not specialization}
 
 The error type is a template parameter, and errors are routinely owned
 elsewhere --- a diagnostics engine, an error registry, a long-lived context
@@ -507,7 +507,7 @@ its guard from ``\tcode{E} is not a reference'' to ``\tcode{E} is not an
 to express \tcode{expected<T, E\&>} while \tcode{expected<T\&, E>} works would
 be inconsistent, hostile, and strictly worse than disallowing both.
 
-\section{\tcode{unexpected<E\&>}, and the reference-only rule (D5)}
+\section{\tcode{unexpected<E\&>}, and the reference-only rule}
 
 To construct an \tcode{expected} with a reference error, \tcode{unexpected} has
 to be able to hold one, so \tcode{unexpected<E\&>} is part of the proposal. It
@@ -540,7 +540,30 @@ referent. The value-\tcode{G} cliff --- \tcode{unexpected<int\&>} works,
 \tcode{unexpected(42)} does not --- is a likely question, and the deleted
 overload's message names it.
 
-\section{\tcode{value\_or} returns by value; \tcode{error\_or} mirrors it (D6)}
+\section{\tcode{value\_type} is \tcode{T}, not \tcode{T\&}}
+
+\tcode{expected<T\&, E>::value_type} is \tcode{T}, as
+\tcode{optional<T\&>::value_type} is \cite{P2988R12}. Generic code uses
+\tcode{value_type} to name the thing it holds on to: a local, a member, a
+container element, a return type. If \tcode{value_type} were \tcode{T\&}, each
+of those would become a reference, and one initialized from a temporary or from
+a referent that goes away first dangles without any diagnostic. With
+\tcode{T}, generic code that materializes a \tcode{value_type} gets an object
+that owns its storage. Code that wants the reference has
+\tcode{decltype(*e)}, which is \tcode{T\&}.
+
+One consequence reaches back to the primary template. \tcode{or_else} on
+\tcode{expected<T, E>} mandates that the callable's result \tcode{G} has
+\tcode{G::value_type} the same as \tcode{T}. Once \tcode{expected<T\&, X>} exists
+with \tcode{value_type} \tcode{T}, that test no longer tells
+\tcode{expected<T, X>} from \tcode{expected<T\&, X>}, and in the reference
+specialization it would accept a callable returning \tcode{expected<T, X>},
+whose value path copies the referent. The Mandates is restated as ``\tcode{G}
+is \tcode{expected<T, X>} for some type \tcode{X}'', and as
+\tcode{expected<T\&, X>} for the reference specialization. No program that
+was valid before is rejected.
+
+\section{\tcode{value\_or} returns by value; \tcode{error\_or} mirrors it}
 
 \tcode{value_or} returns \tcode{T} by value, as
 \tcode{optional<T\&>::value_or} does \cite{P2988R12}: a reference return would
@@ -555,7 +578,15 @@ For \tcode{expected<void, E\&>} there is no value, so \tcode{value_or} is
 the reason instead of leaving the reader to infer it from ``no member named
 \tcode{value_or}.''
 
-\section{No default constructor, no in-place value, \tcode{emplace} rebinds (D7)}
+\section{A referent is a non-array object type}
+
+\tcode{optional<T\&>} admits a referent that is an array or a function, and \cite{LWG4304} adjusted its \tcode{value_or} so that such an \tcode{optional} is well-formed even though it cannot return its referent by value.
+This paper does not rewrite \tcode{expected} to pick that up.
+The referent of \tcode{expected<T\&, E>}, and of a reference \tcode{E}, is an object type that is not an array, in line with what \tcode{expected} already requires of a value \tcode{T}.
+Admitting the rest would mean reworking \tcode{value_or} and \tcode{error_or}, which return by value, and \tcode{value()}, whose exception carries a copy of the error.
+That is not taken on here without explicit direction to do so.
+
+\section{No default constructor, no in-place value, \tcode{emplace} rebinds}
 
 An engaged \tcode{expected<T\&, E>} must hold a real reference; there is no null
 reference, so there is no default constructor. \tcode{expected(in_place, ...)}
@@ -563,7 +594,7 @@ is deleted --- there is nowhere to construct a \tcode{T}. \tcode{emplace}
 rebinds the pointer, which is the only thing it can do; nothing is being
 ``emplaced,'' but the name is kept for parallelism with the primary template.
 
-\section{Monadic operations are uniform (D8)}
+\section{Monadic operations are uniform}
 
 \tcode{and_then}, \tcode{transform}, \tcode{or_else}, and
 \tcode{transform_error} are provided on every specialization. On a reference
@@ -574,13 +605,21 @@ not make the borrowed object an rvalue. The four ref-qualified overloads are
 kept for parity with the primary template even though, for a reference, they do
 the same work.
 
-\section{Shallow conversions must not steal (D9)}
+A callable that returns an lvalue reference gives a reference result: \tcode{transform} returns \tcode{expected<U\&, E>} and \tcode{transform_error} returns \tcode{expected<T, G\&>}, each referring to the object the callable returned.
+This follows \tcode{optional}, whose \tcode{transform} returns \tcode{optional<U\&>} in the same case \cite{P2988R12}.
+A result that is an rvalue reference is ill-formed.
 
-Converting a reference-holding \tcode{expected} to a value-holding one copies
-the referent; it never moves out of it, even from an rvalue source.
-\tcode{std::move} on an \tcode{expected<T\&, E>} moves the handle --- a pointer
---- not the object it points at. This is the \tcode{boost::optional<T\&>}
-pitfall, stated as a guarantee callers may rely on:
+Such a result can dangle.
+A callable can return a reference into the value or the error of an rvalue \tcode{expected}, or to anything else that does not outlive the result.
+That is a property of the callable, and neither \tcode{expected} nor \tcode{optional} can detect it.
+The same question was debated for \tcode{optional}, and the conclusion is the same here: the possibility of misuse does not warrant withholding the capability.
+
+\section{An rvalue \tcode{expected} must not let its referent be stolen}
+
+Converting a reference-holding \tcode{expected}, whether the reference is in the value or the error position, to a value-holding one copies the referent; it never moves out of it, even from an rvalue source.
+Calling \tcode{std::move} on such an \tcode{expected} moves the handle --- a pointer --- not the object it points at.
+Moving out of the referent is the \tcode{boost::optional<T\&>} pitfall.
+Here the copy is guaranteed:
 
 \begin{minted}[fontsize=\small]{c++}
 std::string s = "bar";
@@ -588,13 +627,16 @@ std::expected<std::string&, int> r{s};
 std::expected<std::string, int> v{std::move(r)};   // copies; s == "bar" afterwards
 \end{minted}
 
-The internal rule that secures this is move-the-wrapper-then-access. For
-example, use \tcode{*std::move(r)} or \tcode{std::move(r).error()}. Never use
-access-then-move: \tcode{std::move(*r)} would force an rvalue onto a reference
-the wrapper does not own, and steal from the caller's object. Because it is a
-guarantee and not merely an implementation habit, it belongs in the design.
+The internal rule that secures this is move-the-wrapper-then-access.
+For example, use \tcode{*std::move(r)} or \tcode{std::move(r).error()}.
+Never use access-then-move: \tcode{std::move(*r)} would create an rvalue reference to an object the wrapper does not own, making it possible to steal from the object the \tcode{expected} refers to.
+Because it is a guarantee and not merely an implementation habit, it belongs in the design.
 
-\section{Deleted functions carry messages (D10)}
+The current wording spells the error of an rvalue \tcode{expected} as \tcode{std::move(error())}, which is access-then-move.
+That was harmless while \tcode{E} could not be a reference.
+The proposed wording replaces it with \tcode{std::move(unex).error()}, moving the exposition-only member, in \tcode{value}, \tcode{error_or}, and the monadic operations: the same type for an object \tcode{E}, and an lvalue for a reference \tcode{E}.
+
+\section{Deleted functions carry messages}
 
 Every deleted operation says what is wrong and what to do instead. For example,
 the deleted default constructor explains that \tcode{T\&} cannot be null.
@@ -603,9 +645,9 @@ implementation of this proposal has them. The wording does not specify the
 message text.
 
 \section{The held \tcode{unexpected<E>} is exposition-only; the observable
-  behavior is keyed on \tcode{E} (D11)}
+  behavior is keyed on \tcode{E}}
 
-Storing the error as \tcode{unexpected<E>} (D4) is a specification device, not a
+Storing the error as \tcode{unexpected<E>} is a specification device, not a
 representation mandate. It supplies the reference case ---
 \tcode{unexpected<E\&>} holds a pointer --- without a new specialization, and
 that is its only purpose. In particular it must not reach an existing implementation and tell it to change
@@ -637,7 +679,7 @@ proposal, and its resolution is already decided: the behavior is whatever the
 described, never what the program is allowed to observe.
 
 \section{\tcode{expected<T, E>} is trivially copyable when \tcode{T} and
-  \tcode{E} are (D12)}
+  \tcode{E} are}
 
 A drive-by. \tcode{expected<int, int>} is not trivially copyable today, because
 \tcode{expected}'s copy and move assignment are specified as non-trivial
@@ -715,7 +757,11 @@ default and in-place constructors, the rebind-semantics assignment, and the
 shallow-\tcode{const} observers. Marked edits in place widen the error type of
 the primary \tcode{expected<T, E>} and of \tcode{expected<void, E>} to admit an
 lvalue reference, and add \tcode{unexpected<E\&>} with the reference-only
-construction rule of D5. The marked edits included here are the proposed
+construction rule above. The Mandates of the primary template's
+\tcode{or_else} is restated so that it names \tcode{expected<T, X>} rather
+than comparing \tcode{value_type}, which no longer separates
+\tcode{expected<T, X>} from \tcode{expected<T\&, X>}. The marked edits
+included here are the proposed
 changes.
 
 In \tcode{[version.syn]}, header \tcode{<version>} synopsis, update the values
