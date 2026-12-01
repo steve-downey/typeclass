@@ -8,7 +8,8 @@
 // points docs/coordination/reference-semantics-plan.md intends to move. Each
 // block names the question whose answer will change it. Editing this file is
 // ordinary work for the stage that answers the question: flip the block to
-// its post-ruling form first, watch it fail, then make it pass. When every
+// its post-ruling form first, watch it fail, then make it pass. One block
+// waits on a pull from upstream instead of a ruling, and says so. When every
 // block has been answered the file is deleted, and whatever is then permanent
 // moves to the tests of the instance it describes.
 //
@@ -217,6 +218,29 @@ static_assert(std::is_same_v<
               decltype(std::visit(reference_arms{},
                                   std::declval<std::variant<int, double> &>())),
               int &>);
+
+// -- vendored difference: binding to what an owning wrapper holds -----------
+//
+// Not a question. `optional<T&>` binds to the value an lvalue `optional<T>`
+// holds, by construction and by assignment, and refuses an rvalue one.
+// `expected<T&, E>` refuses both. A difference between the two models is
+// taken to be an accident until shown deliberate
+// (docs/coordination/reference-semantics-plan.md#model-disagreement), so this
+// waits on a pull, not a ruling. The pull that makes `expected` follow fails
+// the block; it is then deleted, and the `expected` lines, turned round, join
+// reference_model.test.cpp.
+
+static_assert(
+    std::is_constructible_v<bo::optional<int &>, bo::optional<int> &>);
+static_assert(std::is_assignable_v<bo::optional<int &> &, bo::optional<int> &>);
+static_assert(!std::is_constructible_v<bo::optional<int &>, bo::optional<int>>);
+
+static_assert(!std::is_constructible_v<be::expected<int &, int>,
+                                       be::expected<int, int> &>);
+static_assert(!std::is_assignable_v<be::expected<int &, int> &,
+                                    be::expected<int, int> &>);
+static_assert(
+    !std::is_constructible_v<be::expected<int &, int>, be::expected<int, int>>);
 
 // -- docs/transpose/decisions.md#context-family-keying ----------------------
 //

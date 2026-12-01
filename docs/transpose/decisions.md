@@ -5780,3 +5780,10 @@ and in what form, is Steve's to decide and is not decided here.
   whatever the unsettled item above turns out to hold. That count has not
   been checked against a type written from the rules; it is read off two
   that were written before them.
+- 2026-12-01 — Steve: assume for now that a difference between
+  `optional<T&>` and `expected<T&, E>` is an accident; he knows of no
+  deliberate one and has found many accidental. For the pattern that means
+  the rules leave no decision of that kind open until one is shown to, and
+  the third unsettled item above becomes a list of errors to find. The one
+  found by probe the same day is in the plan's
+  [model-disagreement](../coordination/reference-semantics-plan.md#model-disagreement).

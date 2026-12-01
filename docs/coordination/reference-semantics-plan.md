@@ -402,6 +402,26 @@ be written twice.
   that one member. It is the outcome the proposed resolution expects, an
   error fixed in beman.expected and taken by a pull, but the question
   stays open for the differences still in the Note.
+- 2026-12-01 — Working assumption (Steve): for now, a difference between
+  the two is an accident. He knows of none that is deliberate and has
+  found many that were not. So an instance assumes `optional`'s behavior,
+  a difference is reported to beman.expected as an error, and it is
+  tracked under [vendored-defects](#vendored-defects) like any other. Not
+  yet a ruling on the question, which stays open against the chance that
+  one turns out deliberate.
+  Measured at `eb4a636`, GCC 16, for a wrapper over `int&`. Agreeing:
+  neither is constructible from `in_place` and an lvalue; both delete the
+  conversion from a temporary and do not constrain it away, since a call
+  with a second viable overload is ill-formed for both; both assign from
+  an lvalue and refuse an rvalue; both refuse an rvalue owning wrapper;
+  `emplace`, `operator->` and `value()` on an rvalue give the same types;
+  both are trivially copyable. Differing, one found: `optional<T&>` binds
+  to what an lvalue `optional<T>` holds, by construction and assignment,
+  and `expected<T&, E>` does neither from an lvalue `expected<T, E>`.
+  That is two of the Note's five kinds probed and now agreeing, one still
+  differing, and two (the assignment overloads beyond these, and deleted
+  overloads beyond the dangling case) not probed one by one. The list is
+  what a short probe found, not a comparison of the two interfaces.
 
 ### vendored-defects
 
@@ -411,7 +431,14 @@ nothing here is decided by an instance and nothing here is worked around in
 the instances without saying so in this list. Remove an entry when the pull
 that fixes it lands.
 
-None at present.
+- **`expected<T&, E>` does not bind to what an lvalue `expected<T, E>`
+  holds; `optional<T&>` does, from `optional<T>`** (found 2026-12-01).
+  Taken to be an error under the working assumption in
+  [model-disagreement](#model-disagreement), not confirmed as one by Steve
+  for this case. Not reported upstream yet. Recorded in the
+  vendored-difference block of
+  [`reference_current_state.test.cpp`](../../tests/beman/transpose/reference_current_state.test.cpp);
+  the pull that makes `expected` follow fails that block.
 
 - 2026-12-01 — `expected<T&, E>::value_type` was `T&` and is `T` (Steve,
   2026-11-20). Fixed by the pull to beman.expected `eb4a636`; its block in
