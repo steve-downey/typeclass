@@ -5107,8 +5107,9 @@ mixing point, where `rebind_grade` today makes a `std::expected`.
   definition.
 - 2026-12-01 — Steve: a type can lend what it does not own because it was
   granted that capability. (Said with Lisa Lippincott's work on grants and
-  privileges in mind; no source for her terms was found from here, so what
-  follows uses the words in their plain sense and is not a reading of her.)
+  privileges in mind; no source for her terms had been found when this
+  was written, so it uses the words in their plain sense. The source is in
+  the next entry.)
   *Notes, mine.* Binding is the grant: constructing an `optional<T&>` from
   an lvalue hands the wrapper leave to refer to it, from whoever had that
   leave. What the wrapper warrants is then not "I own" but "I pass on only
@@ -5124,6 +5125,56 @@ mixing point, where `rebind_grade` today makes a `std::expected`.
   whole is how the instances avoid using a privilege they cannot tell they
   hold. And the deleted dangling overloads are the other end: refusing a
   grant from a temporary, which has nothing to back it with.
+- 2026-12-01 — The source, found at Steve's direction: Lisa Lippincott,
+  *Balancing the Books*, C++Now 2025 keynote
+  (<https://schedule.cppnow.org/session/2025/balancing-the-books/>, slides
+  linked there). Read from the slides only, 76 of them, with no recording;
+  what a slide does not show is not claimed here. The words "grant" and
+  "privilege" are not on them. Her terms are Hohfeld's (1913), and the
+  system is double-entry bookkeeping over tokens.
+  *What the slides have.* Contract assertions inspect values; rules "beyond
+  the values of objects" need runtime data hidden from the code being
+  checked, and she asks whether a later contracts facility could provide
+  borrow and freeze correctness, which C++26's does not. An object has
+  three tokens, for its value, its lifetime and its storage. A token is one
+  of two kinds. A *right* prevents change, cannot be duplicated, can be
+  transferred, is handed back intact to request a change, and may issue
+  immunities by taking on disabilities. An *immunity* prevents change,
+  cannot be duplicated, goes back only to its issuer, is not valid for
+  requesting a change, and may issue further immunities the same way. A
+  function interface says what crosses the call: `transfer a, b;` before
+  and after `implementation;`, `transfer a(maybe_uninitialized), const b;`
+  for assignment, `transfer_reference result = a;` for a returned
+  reference, a pointer said to point into the ledger column of what it
+  refers to, and `span_ref` as a bulk reference type whose referents move
+  as bulk tokens. Each function keeps a ledger of credits and debits, and
+  a path where it does not balance is an error path.
+  *Correspondence, mine, to be confirmed.*
+  The two facts kept apart above are two of her three columns. Whether a
+  value may be moved from is who holds the value token; whether a
+  reference may outlive a wrapper is the lifetime token. That they are
+  separate tokens is the same observation.
+  Owning is holding the right. Lending is issuing an immunity, and a
+  lender that does not own is her last bullet: the holder of an immunity
+  may issue further ones. That is Steve's sentence of the entry above,
+  from her side.
+  Giving is a transfer of the value token that is not matched by one back,
+  or comes back `maybe_uninitialized`, while lifetime and storage stay
+  with the owner, who still destroys the object. The defect this began
+  with is a debit with no credit: a value token spent by something that
+  held only an immunity.
+  `transfer_reference result = a` is the lending fact, stated per function
+  and per call, where `enable_borrowed_nullable` states it per type; and
+  "bulk reference type" is her name for part of what was called a
+  rebinding reference here.
+  *Where it does not fit, and it matters.* An immunity is not valid for
+  requesting change, so it is the read-only loan: `optional<const T&>`.
+  A mutable loan is the right itself, transferred and returned, and a
+  right cannot be duplicated. `optional<T&>` is copyable, and "a copy is
+  as good as the original" was listed as part of what a lender warrants.
+  For a mutable referent that is exactly what her books would not
+  balance. So the warrant as written describes what C++ lenders do, and
+  the read-only half of it is the half with an accounting behind it.
 
 ---
 
