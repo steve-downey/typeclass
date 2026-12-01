@@ -5004,6 +5004,37 @@ mixing point, where `rebind_grade` today makes a `std::expected`.
   have to say why not. This repository does not depend on `free_value_or`
   and nothing here proposes that it should; whether the adaptation reads
   that variable, mirrors it, or carries its own is open. Not a ruling.
+- 2026-12-01 — What "lends" warrants, and how many such facts a wrapper
+  has (Steve, same day, in conversation; "lend" is his word for the
+  wrapper's side of a borrow).
+  *The warrant,* as worked out there. For every value of the type: the
+  referent's lifetime is not the wrapper's, so destroying, moving from or
+  assigning to the wrapper invalidates no reference already read from it; a
+  reference read from a copy of the wrapper is as good as one read from the
+  original; and an rvalue wrapper reads as an lvalue, since a type that
+  does not own an object cannot give leave to move from it. It does not
+  warrant that the referent is alive, only that the wrapper does not
+  shorten what it was given; nor exclusivity; nor constness. A consumer
+  gains one permission, that a reference read from an rvalue wrapper may
+  outlive the call, and loses one, to move.
+  *It is a property of a read, not of a type.* `expected<T&, E>` lends its
+  value and owns its error, and `expected<T, E&>` the reverse.
+  *Steve:* that is the same one-sidedness as the default monad instance for
+  `expected`, or for `Either`, which looks at one side only. The number of
+  such reads is two at most in practice and one for generic code; `Either`
+  is too special to generalize from, and so is `pair`.
+  *Reading, mine, to be confirmed:* an instance has one focus, the
+  parameter it is an instance over, and that is the only read whose result
+  it hands to a callable or lets out as a reference. The other side it
+  carries: whole, by moving the holder, which needs the rule of stage
+  [shallow-move](../coordination/reference-semantics-plan.md#shallow-move)
+  and no lending fact, or by copying it into an owning join, which needs
+  neither ([reference-error-grade](#reference-error-grade)). An operation
+  that does read the other side as its element is the instance over the
+  flipped context, with one focus again. So the adaptation carries one
+  lending fact, for its focus, which is also all that P4270's
+  `enable_borrowed_nullable` says of `expected<T&, E>`, and not one per
+  alternative. Not a ruling.
 
 ---
 
