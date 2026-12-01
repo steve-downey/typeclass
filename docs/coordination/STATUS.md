@@ -56,6 +56,11 @@ nine in [`docs/transpose/decisions.md`](../transpose/decisions.md), starting
 at [context-family-keying](../transpose/decisions.md#context-family-keying),
 and five in the plan's own [questions](reference-semantics-plan.md#questions).
 
+The rules for rebinding reference types themselves, apart from these
+libraries, are to be pulled out for wider discussion (Steve, 2026-12-01):
+[rebinding-reference-rules](../transpose/decisions.md#rebinding-reference-rules)
+indexes what has been worked out so far and what has not.
+
 ## Decisions needed from Steve (unblock markers: [S-n])
 
 - P3200 text and wording for `overloaded`, now proposed there

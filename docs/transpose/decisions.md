@@ -5175,6 +5175,25 @@ mixing point, where `rebind_grade` today makes a `std::expected`.
   For a mutable referent that is exactly what her books would not
   balance. So the warrant as written describes what C++ lenders do, and
   the read-only half of it is the half with an accounting behind it.
+- 2026-12-01 — Steve: destructive move would have made this more
+  coherent, though it had its own problems being retrofitted into the
+  language.
+  *Notes, mine.* The move C++ has is why her ledger needs three tokens for
+  one object. It transfers the value and leaves lifetime and storage with
+  the source, which is still destroyed later, and nothing records whether
+  the value was taken: "valid but unspecified" is `maybe_uninitialized`
+  under another name. A destructive move would carry value and lifetime
+  together, so giving would be the whole right changing hands. A wrapper
+  over `T&&` would then have a meaning, a right that must be used exactly
+  once, and would be move-only. And moving out through a lender would not
+  compile, since nothing can be relocated out of what its holder does not
+  own, where today it is a convention the instances keep.
+  The retrofit problems are the cases this work is about. A destructive
+  move is sound only on something owned by name: through a reference or a
+  pointer, the owner's scope still expects to destroy the referent, and
+  every rebinding reference is on that side. Beyond that, a move on one
+  path and not another needs the source's liveness tracked, and a move
+  from one member or element leaves a whole that is partly destroyed.
 
 ---
 
@@ -5665,3 +5684,69 @@ generic code sees one.
   Not in the scope of the reference-semantics plan, and
   [grading-footprint](#grading-footprint) applies as it does to
   sender-error-grade. Not a ruling.
+
+---
+
+## rebinding-reference-rules
+
+**Question:** What are the rules for a rebinding reference type, stated
+apart from any one implementation of one?
+**Status:** OPEN 2026-12-01
+**Note:** Raised by Steve. Refining these rules is, in his words, one of
+the more important things he could be doing: there is a coherent theory, he
+thinks, but it is not properly written down, and seeing it in code obscures
+the essence with the accidents surrounding it. Doing it deliberately should
+not be as hard as it is, since so many of the decisions end up having been
+made for you. He wants it pulled out of this log soon, to be discussed more
+broadly.
+The pieces were worked out on 2026-12-01 across the logs of two other
+questions, where they arose, and are scattered there. This entry is the
+index to them, so that pulling them out is a matter of following it. Where,
+and in what form, is Steve's to decide and is not decided here.
+- **What one is.** It binds like a reference, assigns like a pointer, and
+  refuses what would dangle. A `T&` template argument asks for that and not
+  for a `T&` inside. Against it, a literal reference, where the language
+  supplies the read and assignment assigns through. The properties the
+  beman types have are listed under "The model" in the
+  [plan](../coordination/reference-semantics-plan.md) and asserted in
+  `tests/beman/transpose/reference_model.test.cpp`.
+  ([context-family-keying](#context-family-keying), the scope entries.)
+- **Why the question arises for these types and no others.** Rebinding
+  rules out a reference inside; a pointer inside makes the read a function
+  the author wrote; an authored read has to say what the language says for
+  a member. A type with value semantics needs none of it.
+  ([context-family-keying](#context-family-keying), the scope entries.)
+- **Own, lend, give.** Three relations of a wrapper to what its read
+  produces, and what a type that lends warrants and does not.
+  ([context-family-keying](#context-family-keying).)
+- **Two facts, kept apart.** Whether the value may be moved from is read
+  off the wrapper, by reading it whole. Whether a reference may outlive the
+  wrapper cannot be observed and is declared; "not lent" never means
+  "movable". (Stage
+  [shallow-move](../coordination/reference-semantics-plan.md#shallow-move);
+  [context-family-keying](#context-family-keying), the P4270 entry.)
+- **A lender passes on only what it was granted.** Lifetime inherited and
+  not extended, constness narrowing only, and the `boost::optional<T&>`
+  defect as an escalation.
+  ([context-family-keying](#context-family-keying).)
+- **One property per type, for the main read.** Why there is nowhere to
+  hang a second, what the other side defaults to, and the two things a
+  member type can mean, what is held and what is rebound with.
+  ([context-family-keying](#context-family-keying);
+  [reference-error-grade](#reference-error-grade);
+  [instance-focus-selection](#instance-focus-selection).)
+- **The accounting.** Lippincott's tokens for value, lifetime and storage,
+  rights and immunities, and what destructive move would have changed.
+  ([context-family-keying](#context-family-keying), the last entries.)
+**Known not to be settled:**
+- A mutable lender that can be copied. It is what `optional<T&>` is, and
+  the one part of the warrant with no accounting behind it.
+- A wrapper over `T&&`, which would give and not lend, and for which the
+  standard's two precedents disagree
+  ([reference-error-grade](#reference-error-grade)).
+- Which of the decisions in `optional<T&>` and `expected<T&, E>` are the
+  theory and which were made for them by the interface of the owning
+  template they specialize. Nobody has gone through them with that
+  question.
+**Log:**
+- 2026-12-01 — Raised, with the index above. Nothing extracted yet.
