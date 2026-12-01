@@ -261,7 +261,9 @@ of a copy, and child slots that hold a reference instead of a pointer.
 
 Runs alongside the others. Send the carried CMake change to both upstreams.
 Report to beman.expected what this work finds in it; so far the `= delete`
-message warnings on Clang 19 at C++23, and GCC 12. `expected<T&, E>::value_type`
+message warnings on Clang 19 at C++23, GCC 12, and that MSVC cannot compile
+the header at all
+([vendored-toolchain-floor](#vendored-toolchain-floor)). `expected<T&, E>::value_type`
 as `T&` needs no report: it is a known error with a fix in progress upstream
 ([vendored-defects](#vendored-defects)). What it does to a reader of
 `value_type` here is still worth sending, as evidence for why it is wrong.
@@ -325,6 +327,25 @@ while this repository's has two.
   resolution:* the floor stays where it is; find out what MSVC does by
   pushing the branch and reading CI, before stage beman-instances depends on
   the answer; fix what it finds in beman.expected, upstream. Not a ruling.
+- 2026-12-01 — CI read, run of 2026-11-30 on the pull request. Every job
+  passes except the six MSVC ones, and those fail in one place: MSVC cannot
+  compile `vendor/expected/include/beman/expected/expected.hpp`. Four
+  out-of-class member definitions of the primary template are rejected with
+  C2244, "unable to match function definition to an existing declaration":
+  the converting constructor `expected(U&&)`, `operator=(U&&)`, and both
+  `error_or` overloads. In each, the requires-clause in the class names the
+  class or a member type through the injected-class-name (`expected`,
+  `error_value_type`) and the one on the definition spells it out
+  (`expected<T, E>`, `typename expected<T, E>::error_value_type`). GCC and
+  Clang treat the two as the same declaration; MSVC does not. Only the
+  first errors are known: nothing says the reference specializations
+  compile once these do. So the answer to the second half of the question
+  is that the branch is red on MSVC as soon as anything includes the
+  header, which `reference_model.test.cpp` already does, and stays red
+  until beman.expected builds there. It is added to what stage
+  [upstream](#upstream) reports. Not a ruling: whether to carry a fix under
+  `vendor/expected` meanwhile, to keep the two new tests off MSVC, or to
+  let the branch stay red there, is still open.
 
 ### model-disagreement
 
