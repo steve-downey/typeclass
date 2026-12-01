@@ -5437,6 +5437,25 @@ ordered by type name, so `E` and `E&` would be two members.
   `optional<T&&>`, should it ever exist. Noted here because it would be a
   wrapper that does not own its referent and yet reads as an rvalue, which
   is the one thing a lending type was said to rule out.
+  *Steve, further:* it would not lend, it would give away: a pointer to an
+  expiring value, as `optional<T&>` is a non-owning ordinary pointer. If it
+  exists.
+  *Notes, mine.* That makes three kinds and not two: a wrapper owns, lends,
+  or gives. Giving differs from lending in the two places the warrant was
+  specific. Leave to move is granted, not withheld. And it is granted once,
+  so a copy of the wrapper is not as good as the original: lending can be
+  shared and giving cannot, which the language has no way to say and which
+  shows up as the question of whether such a wrapper may be copied at all.
+  The standard has two precedents for the read and they disagree.
+  `move_iterator` yields `T&&` whatever its own value category. A
+  `tuple<T&&>` yields `T&` from an lvalue tuple and `T&&` from an rvalue
+  one, as a named `T&&` is itself an lvalue.
+  Nothing here has to decide between them. The instances read the wrapper
+  whole and take what it yields
+  ([shallow-move](../coordination/reference-semantics-plan.md#shallow-move)),
+  so either read would be honoured as the wrapper defined it; and such a
+  wrapper would not declare that it lends, so no reference read from it
+  would be let out.
 
 ---
 
