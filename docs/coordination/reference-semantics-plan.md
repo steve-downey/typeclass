@@ -452,6 +452,28 @@ be written twice.
   a difference inherited from the base template and knowingly left, the
   same in origin as the accidents and different only in being written
   down. No difference found so far was chosen for its own sake.
+- 2026-12-01 — Steve asked whether `expected` could take the LWG 4304 fix
+  and admit the wider referent. Tried on a scratch copy of the header at
+  `eb4a636`, not in the vendored tree. What LWG 4304 did to
+  `optional<T&>::value_or` is constrain it away for a referent that is not
+  a non-array object, and spell its return type `decay_t<T>` so that the
+  declaration is well-formed for the types it is not offered to.
+  `expected<T&, E>::value_or` already carries that constraint and the
+  same body; what is missing is the return type, still `remove_cv_t<T>`,
+  and the two requirements on `T` in the class. With those four lines
+  changed, `expected<int(&)[3], int>` and `expected<int(&)(int), int>`
+  construct, rebind, copy, dereference, and go through `transform`,
+  `and_then`, `or_else`, `transform_error` and a throwing `value()`, with
+  `value_or` absent for them, on GCC 16 at C++23 and C++26 and Clang 23
+  with libc++. Not run: beman.expected's own tests, three of which assert
+  today that an array `T` is refused, and nothing was done to the wording.
+  That is the value side only. For a reference `E` whose referent is an
+  array or a function, two of D4280's three costs are real and have no
+  counterpart in `optional`: `error_or` returns the error by value, and
+  `value()` throws a `bad_expected_access` holding a copy of it. A decayed
+  copy there would be a pointer to a lent object leaving in an exception.
+  The two sides separate cleanly, and the value side is the one
+  `optional<T&>` is the model for.
 
 ### vendored-defects
 
