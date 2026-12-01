@@ -35,6 +35,7 @@ set(transpose_tests
     probe_harness
     reference_current_state
     reference_model
+    reference_shallow_move
 )
 
 # The simd test self-gates on C++26 + <simd>; only build it when the header
