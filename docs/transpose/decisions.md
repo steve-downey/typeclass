@@ -5039,6 +5039,34 @@ mixing point, where `rebind_grade` today makes a `std::expected`.
   lending fact, for its focus, which is also all that P4270's
   `enable_borrowed_nullable` says of `expected<T&, E>`, and not one per
   alternative. Not a ruling.
+- 2026-12-01 — Steve's leaning, not yet a ruling: one lending property per
+  type, for its main read, and for an `expected` the error side taken as
+  not lent by default. *Why (Steve):* as C++ stands there is nothing to hang
+  a per-read property on, because no type distinguishes one read of a
+  wrapper from another; an attribute would not do it either, being
+  ignorable and needing a good deal of reflection machinery to consult.
+  *What follows, mine, to be confirmed.*
+  "Not lent" has to keep meaning only "a reference from this read may not
+  outlive an rvalue wrapper". It must not come to mean "owned, so an rvalue
+  may be moved from". Those are the two facts separated in the entry above,
+  and the default is safe only because they stay separate: an undeclared
+  error side lets no reference out, and
+  `std::move(w).error()` still yields `E&` for a reference error, so
+  nothing is stolen either. The cost of the default is a copy where a
+  reference would have been sound.
+  For the wrappers the library can name, the second read does have a type
+  to look at: the wrapper's own argument. `expected<T, E&>::error_type` is
+  a reference type, and a wrapper that spells an alternative as a reference
+  has said that it lends it. That recovers the error side of the beman
+  types with no second property, and leaves a foreign wrapper that says
+  nothing at the default.
+  And inside this library the adaptation object is per focus already. If a
+  flipped instance exists
+  ([instance-focus-selection](#instance-focus-selection)) it has its own
+  adaptation, which can carry its own fact. So the one-property rule is the
+  one for the vocabulary a standard trait can express, P4270's included,
+  and does not stop the library knowing more where it has somewhere to
+  keep it.
 
 ---
 
