@@ -21,6 +21,9 @@ namespace std {
   // \ref{expected.unexpected}, class template \tcode{unexpected}
   template<class E> class unexpected;
 
+  @\added{// \ref{expected.un.ref}, partial specialization of \tcode{unexpected} for lvalue reference types}@
+  @\added{template<class E> class unexpected<E\&>;}@
+
   // \ref{expected.bad}, class template \tcode{bad_expected_access}
   template<class E> class bad_expected_access;
 
@@ -38,6 +41,9 @@ namespace std {
 
   // \ref{expected.void}, partial specialization of \tcode{expected} for \tcode{void} types
   template<class T, class E> requires is_void_v<T> class expected<T, E>;    // partially freestanding
+
+  @\added{// \ref{expected.ref}, partial specialization of \tcode{expected} for lvalue reference types}@
+  @\added{template<class T, class E> class expected<T\&, E>;                              // partially freestanding}@
 }
 \end{codeblock}
 
@@ -284,7 +290,7 @@ object.
 
 \pnum
 A program that instantiates the definition of \tcode{unexpected<E\&>} for
-an array type or a specialization of \tcode{unexpected} is ill-formed.
+a type that is not an object type, an array type, or a specialization of \tcode{unexpected} is ill-formed.
 Unlike the primary template, \tcode{E} may be a cv-qualified type.
 
 \indexlibraryctor{unexpected}%
@@ -298,9 +304,8 @@ template<class G = E>
 \constraints
 \begin{itemize}
 \item \tcode{is_same_v<remove_cvref_t<G>, unexpected>} is \tcode{false},
-\item \tcode{is_same_v<remove_cvref_t<G>, in_place_t>} is \tcode{false},
-\item \tcode{is_constructible_v<E\&, G>} is \tcode{true}, and
-\item \tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{false}.
+\item \tcode{is_same_v<remove_cvref_t<G>, in_place_t>} is \tcode{false}, and
+\item \tcode{is_constructible_v<E\&, G>} is \tcode{true}.
 \end{itemize}
 
 \pnum
@@ -310,9 +315,8 @@ Initializes \exposid{unex} with
 
 \pnum
 \remarks
-A constructor for which
-\tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{true} ---
-one that would bind \tcode{E\&} to a temporary --- is defined as deleted.
+This constructor is defined as deleted if
+\tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{true}.
 \end{itemdescr}
 
 \indexlibraryctor{unexpected}%
@@ -324,13 +328,17 @@ template<class G = E>
 \begin{itemdescr}
 \pnum
 \constraints
-\tcode{is_constructible_v<E\&, G>} is \tcode{true} and
-\tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{false}.
+\tcode{is_constructible_v<E\&, G>} is \tcode{true}.
 
 \pnum
 \effects
 Initializes \exposid{unex} with
 \tcode{addressof(static_cast<E\&>(std::forward<G>(e)))}.
+
+\pnum
+\remarks
+This constructor is defined as deleted if
+\tcode{reference_constructs_from_temporary_v<E\&, G>} is \tcode{true}.
 \end{itemdescr}
 
 \indexlibrarymember{error}{unexpected}%
@@ -643,7 +651,8 @@ A type \tcode{T} is a \term{valid value type for \tcode{expected}},
 if \tcode{remove_cv_t<T>} is \tcode{void}
 or a complete non-array object type that is not \tcode{in_place_t},
 \tcode{unexpect_t},
-or a specialization of \tcode{unexpected}.
+or a specialization of \tcode{unexpected}\added{,
+or if \tcode{T} is an lvalue reference to an object type that is not an array type\iref{expected.ref.general}}.
 A program which instantiates class template \tcode{expected<T, E>}
 with an argument \tcode{T} that is not a valid value
 type for \tcode{expected} is ill-formed.
@@ -748,7 +757,7 @@ constexpr expected(expected&& rhs) noexcept(@\seebelow@);
 If \tcode{rhs.has_value()} is \tcode{true},
 direct-non-list-initializes \exposid{val} with \tcode{std::move(*rhs)}.
 Otherwise,
-direct-non-list-initializes \exposid{unex} with \tcode{std::move(rhs.error())}.
+direct-non-list-initializes \exposid{unex} with \tcode{\removed{std::move(rhs.error())}\added{std::move(rhs.\exposid{unex})}}.
 
 \pnum
 \ensures
@@ -1158,7 +1167,7 @@ equivalent to \tcode{\exposid{val} = std::move(*rhs)}.
 \item
 Otherwise, if \tcode{this->has_value()} is \tcode{true}, equivalent to:
 \begin{codeblock}
-@\exposid{reinit-expected}@(@\exposid{unex}@, @\exposid{val}@, std::move(rhs.error()))
+@\exposid{reinit-expected}@(@\exposid{unex}@, @\exposid{val}@, @\removed{std::move(rhs.error())}\added{std::move(rhs.\exposid{unex})}@)
 \end{codeblock}
 \item
 Otherwise, if \tcode{rhs.has_value()} is \tcode{true}, equivalent to:
@@ -1355,7 +1364,7 @@ constexpr void swap(expected& rhs) noexcept(@\seebelow@);
 \item
 \tcode{is_swappable_v<T>} is \tcode{true} and
 \item
-\tcode{is_swappable_v<E>} is \tcode{true} and
+\tcode{is_swappable_v<E>} is \tcode{true}\added{ or \tcode{is_reference_v<E>} is \tcode{true}} and
 \item
 \tcode{is_move_constructible_v<T> \&\& is_move_constructible_v<E>}
 is \tcode{true}, and
@@ -1506,7 +1515,7 @@ constexpr T& value() &;
 \begin{itemdescr}
 \pnum
 \mandates
-\tcode{is_copy_constructible_v<E>} is \tcode{true}.
+\tcode{is_copy_constructible_v<\removed{E}\added{remove_cv_t<remove_reference_t<E>>}>} is \tcode{true}.
 
 \pnum
 \returns
@@ -1526,8 +1535,8 @@ constexpr const T&& value() const &&;
 \begin{itemdescr}
 \pnum
 \mandates
-\tcode{is_copy_constructible_v<E>} is \tcode{true} and
-\tcode{is_constructible_v<E, decltype(std::\linebreak{}move(error()))>} is \tcode{true}.
+\tcode{is_copy_constructible_v<\removed{E}\added{remove_cv_t<remove_reference_t<E>>}>} is \tcode{true} and
+\tcode{is_constructible_v<\removed{E}\added{remove_cv_t<remove_reference_t<E>>}, decltype(\removed{std::move(error())}\added{std::move(\exposid{unex}).error()})>} is \tcode{true}.
 
 \pnum
 \returns
@@ -1535,7 +1544,7 @@ constexpr const T&& value() const &&;
 
 \pnum
 \throws
-\tcode{bad_expected_access(std::move(error()))}
+\tcode{bad_expected_access(\removed{std::move(error())}\added{std::move(\exposid{unex}).error()})}
 if \tcode{has_value()} is \tcode{false}.
 \end{itemdescr}
 
@@ -1640,7 +1649,7 @@ template<class G = remove_cv_t<remove_reference_t<E>>>
 \pnum
 \returns
 \tcode{std::forward<G>(e)} if \tcode{has_value()} is \tcode{true},
-\tcode{std::move(error())} otherwise.
+\tcode{\removed{std::move(error())}\added{std::move(\exposid{unex}).error()}} otherwise.
 \end{itemdescr}
 
 \rSec3[expected.object.monadic]{Monadic operations}
@@ -1688,7 +1697,7 @@ Let \tcode{U} be
 
 \pnum
 \constraints
-\tcode{is_constructible_v<E, decltype(std::move(error()))>} is \tcode{true}.
+\tcode{is_constructible_v<E, decltype(\removed{std::move(error())}\added{std::move(\exposid{unex}).error()})>} is \tcode{true}.
 
 \pnum
 \mandates
@@ -1702,7 +1711,7 @@ Equivalent to:
 if (has_value())
   return invoke(std::forward<F>(f), std::move(@\exposid{val}@));
 else
-  return U(unexpect, std::move(error()));
+  return U(unexpect, @\removed{std::move(error())}\added{std::move(\exposid{unex}).error()}@);
 \end{codeblock}
 \end{itemdescr}
 
@@ -1722,8 +1731,9 @@ Let \tcode{G} be \tcode{remove_cvref_t<invoke_result_t<F, decltype(error())>>}.
 
 \pnum
 \mandates
-\tcode{G} is a specialization of \tcode{expected} and
-\tcode{is_same_v<typename G::value_type, T>} is \tcode{true}.
+\tcode{G} is \removed{a specialization of \tcode{expected} and
+\tcode{is_same_v<typename G::value_type, T>} is \tcode{true}}\added{\tcode{expected<T, X>}
+for some type \tcode{X}}.
 
 \pnum
 \effects
@@ -1745,7 +1755,7 @@ template<class F> constexpr auto or_else(F&& f) const &&;
 \begin{itemdescr}
 \pnum
 Let \tcode{G} be
-\tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(error()))>>}.
+\tcode{remove_cvref_t<invoke_result_t<F, decltype(\removed{std::move(error())}\added{std::move(\exposid{unex}).error()})>>}.
 
 \pnum
 \constraints
@@ -1753,8 +1763,9 @@ Let \tcode{G} be
 
 \pnum
 \mandates
-\tcode{G} is a specialization of \tcode{expected} and
-\tcode{is_same_v<typename G::value_type, T>} is \tcode{true}.
+\tcode{G} is \removed{a specialization of \tcode{expected} and
+\tcode{is_same_v<typename G::value_type, T>} is \tcode{true}}\added{\tcode{expected<T, X>}
+for some type \tcode{X}}.
 
 \pnum
 \effects
@@ -1763,7 +1774,7 @@ Equivalent to:
 if (has_value())
   return G(in_place, std::move(@\exposid{val}@));
 else
-  return invoke(std::forward<F>(f), std::move(error()));
+  return invoke(std::forward<F>(f), @\removed{std::move(error())}\added{std::move(\exposid{unex}).error()}@);
 \end{codeblock}
 \end{itemdescr}
 
@@ -1802,7 +1813,8 @@ If \tcode{has_value()} is \tcode{false}, returns
 Otherwise, if \tcode{is_void_v<U>} is \tcode{false}, returns an
 \tcode{expected<U, E>} object whose \exposid{has_val} member is \tcode{true}
 and \exposid{val} member is direct-non-list-initialized with
-\tcode{invoke(std::forward<F>(f), \exposid{val})}.
+\tcode{invoke(std::forward<F>(f), \exposid{val})}\added{;
+if \tcode{U} is an lvalue reference type, \exposid{val} instead points to the object to which the result of that invocation refers}.
 \item
 Otherwise, evaluates \tcode{invoke(std::forward<F>(f), \exposid{val})} and then
 returns \tcode{expected<U, E>()}.
@@ -1822,7 +1834,7 @@ Let \tcode{U} be
 
 \pnum
 \constraints
-\tcode{is_constructible_v<E, decltype(std::move(error()))>} is \tcode{true}.
+\tcode{is_constructible_v<E, decltype(\removed{std::move(error())}\added{std::move(\exposid{unex}).error()})>} is \tcode{true}.
 
 \pnum
 \mandates
@@ -1838,12 +1850,13 @@ is well-formed.
 \begin{itemize}
 \item
 If \tcode{has_value()} is \tcode{false}, returns
-\tcode{expected<U, E>(unexpect, std::move(error()))}.
+\tcode{expected<U, E>(unexpect, \removed{std::move(error())}\added{std::move(\exposid{unex}).error()})}.
 \item
 Otherwise, if \tcode{is_void_v<U>} is \tcode{false}, returns an
 \tcode{expected<U, E>} object whose \exposid{has_val} member is \tcode{true}
 and \exposid{val} member is direct-non-list-initialized with
-\tcode{invoke(std::forward<F>(f), std::move(\exposid{val}))}.
+\tcode{invoke(std::forward<F>(f), std::move(\exposid{val}))}\added{;
+if \tcode{U} is an lvalue reference type, \exposid{val} instead points to the object to which the result of that invocation refers}.
 \item
 Otherwise, evaluates \tcode{invoke(std::forward<F>(f), std::move(\exposid{val}))} and
 then returns \tcode{ex\-pected<U, E>()}.
@@ -1890,7 +1903,7 @@ template<class F> constexpr auto transform_error(F&& f) const &&;
 \begin{itemdescr}
 \pnum
 Let \tcode{G} be
-\tcode{remove_cv_t<invoke_result_t<F, decltype(std::move(error()))>>}.
+\tcode{remove_cv_t<invoke_result_t<F, decltype(\removed{std::move(error())}\added{std::move(\exposid{unex}).error()})>>}.
 
 \pnum
 \constraints
@@ -1901,7 +1914,7 @@ Let \tcode{G} be
 \tcode{G} is a valid template argument
 for \tcode{unexpected}\iref{expected.un.general} and the declaration
 \begin{codeblock}
-G g(invoke(std::forward<F>(f), std::move(error())));
+G g(invoke(std::forward<F>(f), @\removed{std::move(error())}\added{std::move(\exposid{unex}).error()}@));
 \end{codeblock}
 is well-formed.
 
@@ -1911,7 +1924,7 @@ If \tcode{has_value()} is \tcode{true},
 \tcode{expected<T, G>(in_place, std::move(\exposid{val}))}; otherwise, an
 \tcode{expected<T, G>} object whose \exposid{has_val} member is \tcode{false}
 and \exposid{unex} member is direct-non-list-initialized with
-\tcode{invoke(std::forward<F>(f), std::move(error()))}.
+\tcode{invoke(std::forward<F>(f), \removed{std::move(error())}\added{std::move(\exposid{unex}).error()})}.
 \end{itemdescr}
 
 \rSec3[expected.object.eq]{Equality operators}
@@ -2155,7 +2168,7 @@ constexpr expected(expected&& rhs) noexcept(is_nothrow_move_constructible_v<E>);
 \pnum
 \effects
 If \tcode{rhs.has_value()} is \tcode{false},
-direct-non-list-initializes \exposid{unex} with \tcode{std::move(rhs.error())}.
+direct-non-list-initializes \exposid{unex} with \tcode{\removed{std::move(rhs.error())}\added{std::move(rhs.\exposid{unex})}}.
 
 \pnum
 \ensures
@@ -2509,7 +2522,7 @@ constexpr void swap(expected& rhs) noexcept(@\seebelow@);
 \begin{itemdescr}
 \pnum
 \constraints
-\tcode{is_swappable_v<E>} is \tcode{true} and
+\tcode{is_swappable_v<E>} is \tcode{true}\added{ or \tcode{is_reference_v<E>} is \tcode{true}} and
 \tcode{is_move_constructible_v<E>} is \tcode{true}.
 
 \pnum
@@ -2592,7 +2605,7 @@ constexpr void value() const &;
 \begin{itemdescr}
 \pnum
 \mandates
-\tcode{is_copy_constructible_v<E>} is \tcode{true}.
+\tcode{is_copy_constructible_v<\removed{E}\added{remove_cv_t<remove_reference_t<E>>}>} is \tcode{true}.
 
 \pnum
 \throws
@@ -2607,12 +2620,12 @@ constexpr void value() &&;
 \begin{itemdescr}
 \pnum
 \mandates
-\tcode{is_copy_constructible_v<E>} is \tcode{true} and
-\tcode{is_move_constructible_v<E>} is \tcode{true}.
+\tcode{is_copy_constructible_v<\removed{E}\added{remove_cv_t<remove_reference_t<E>>}>} is \tcode{true} and
+\tcode{is_move_constructible_v<\removed{E}\added{remove_cv_t<remove_reference_t<E>>}>} is \tcode{true}.
 
 \pnum
 \throws
-\tcode{bad_expected_access(std::move(error()))}
+\tcode{bad_expected_access(\removed{std::move(error())}\added{std::move(\exposid{unex}).error()})}
 if \tcode{has_value()} is \tcode{false}.
 \end{itemdescr}
 
@@ -2685,7 +2698,7 @@ template<class G = remove_cv_t<remove_reference_t<E>>>
 \pnum
 \returns
 \tcode{std::forward<G>(e)} if \tcode{has_value()} is \tcode{true},
-\tcode{std::move(error())} otherwise.
+\tcode{\removed{std::move(error())}\added{std::move(\exposid{unex}).error()}} otherwise.
 \end{itemdescr}
 
 \rSec3[expected.void.monadic]{Monadic operations}
@@ -2732,7 +2745,7 @@ Let \tcode{U} be \tcode{remove_cvref_t<invoke_result_t<F>>}.
 
 \pnum
 \constraints
-\tcode{is_constructible_v<E, decltype(std::move(error()))>} is \tcode{true}.
+\tcode{is_constructible_v<E, decltype(\removed{std::move(error())}\added{std::move(\exposid{unex}).error()})>} is \tcode{true}.
 
 \pnum
 \mandates
@@ -2746,7 +2759,7 @@ Equivalent to:
 if (has_value())
   return invoke(std::forward<F>(f));
 else
-  return U(unexpect, std::move(error()));
+  return U(unexpect, @\removed{std::move(error())}\added{std::move(\exposid{unex}).error()}@);
 \end{codeblock}
 \end{itemdescr}
 
@@ -2785,7 +2798,7 @@ template<class F> constexpr auto or_else(F&& f) const &&;
 \begin{itemdescr}
 \pnum
 Let \tcode{G} be
-\tcode{remove_cvref_t<invoke_result_t<F, decltype(std::move(error()))>>}.
+\tcode{remove_cvref_t<invoke_result_t<F, decltype(\removed{std::move(error())}\added{std::move(\exposid{unex}).error()})>>}.
 
 \pnum
 \mandates
@@ -2799,7 +2812,7 @@ Equivalent to:
 if (has_value())
   return G();
 else
-  return invoke(std::forward<F>(f), std::move(error()));
+  return invoke(std::forward<F>(f), @\removed{std::move(error())}\added{std::move(\exposid{unex}).error()}@);
 \end{codeblock}
 \end{itemdescr}
 
@@ -2836,7 +2849,8 @@ If \tcode{has_value()} is \tcode{false}, returns
 Otherwise, if \tcode{is_void_v<U>} is \tcode{false}, returns an
 \tcode{expected<U, E>} object whose \exposid{has_val} member is \tcode{true} and
 \exposid{val} member is direct-non-list-initialized with
-\tcode{invoke(std::forward<F>(f))}.
+\tcode{invoke(std::forward<F>(f))}\added{;
+if \tcode{U} is an lvalue reference type, \exposid{val} instead points to the object to which the result of that invocation refers}.
 \item
 Otherwise, evaluates \tcode{invoke(std::forward<F>(f))} and then returns
 \tcode{expected<U, E>()}.
@@ -2855,7 +2869,7 @@ Let \tcode{U} be \tcode{remove_cv_t<invoke_result_t<F>>}.
 
 \pnum
 \constraints
-\tcode{is_constructible_v<E, decltype(std::move(error()))>} is \tcode{true}.
+\tcode{is_constructible_v<E, decltype(\removed{std::move(error())}\added{std::move(\exposid{unex}).error()})>} is \tcode{true}.
 
 \pnum
 \mandates
@@ -2871,12 +2885,13 @@ is well-formed.
 \begin{itemize}
 \item
 If \tcode{has_value()} is \tcode{false}, returns
-\tcode{expected<U, E>(unexpect, std::move(error()))}.
+\tcode{expected<U, E>(unexpect, \removed{std::move(error())}\added{std::move(\exposid{unex}).error()})}.
 \item
 Otherwise, if \tcode{is_void_v<U>} is \tcode{false}, returns an
 \tcode{expected<U, E>} object whose \exposid{has_val} member is \tcode{true} and
 \exposid{val} member is direct-non-list-initialized with
-\tcode{invoke(std::forward<F>(f))}.
+\tcode{invoke(std::forward<F>(f))}\added{;
+if \tcode{U} is an lvalue reference type, \exposid{val} instead points to the object to which the result of that invocation refers}.
 \item
 Otherwise, evaluates \tcode{invoke(std::forward<F>(f))} and then returns
 \tcode{expected<U, E>()}.
@@ -2919,14 +2934,14 @@ template<class F> constexpr auto transform_error(F&& f) const &&;
 \begin{itemdescr}
 \pnum
 Let \tcode{G} be
-\tcode{remove_cv_t<invoke_result_t<F, decltype(std::move(error()))>>}.
+\tcode{remove_cv_t<invoke_result_t<F, decltype(\removed{std::move(error())}\added{std::move(\exposid{unex}).error()})>>}.
 
 \pnum
 \mandates
 \tcode{G} is a valid template argument
 for \tcode{unexpected}\iref{expected.un.general} and the declaration
 \begin{codeblock}
-G g(invoke(std::forward<F>(f), std::move(error())));
+G g(invoke(std::forward<F>(f), @\removed{std::move(error())}\added{std::move(\exposid{unex}).error()}@));
 \end{codeblock}
 is well-formed.
 
@@ -2935,7 +2950,7 @@ is well-formed.
 If \tcode{has_value()} is \tcode{true}, \tcode{expected<T, G>()}; otherwise, an
 \tcode{expected<T, G>} object whose \exposid{has_val} member is \tcode{false}
 and \exposid{unex} member is direct-non-list-initialized with
-\tcode{invoke(std::for\-ward<F>(f), std::move(error()))}.
+\tcode{invoke(std::for\-ward<F>(f), \removed{std::move(error())}\added{std::move(\exposid{unex}).error()})}.
 \end{itemdescr}
 
 \rSec3[expected.void.eq]{Equality operators}
@@ -2987,7 +3002,7 @@ otherwise \tcode{false}.
 template<class T, class E>
 class expected<T&, E> {
 public:
-  using value_type      = T&;
+  using value_type      = T;
   using error_type      = E;
   using unexpected_type = unexpected<E>;
 
@@ -3041,8 +3056,8 @@ public:
   constexpr T& operator*() const noexcept;
   constexpr explicit operator bool() const noexcept;
   constexpr bool has_value() const noexcept;
-  constexpr T& value() const &;
-  constexpr T& value() &&;
+  constexpr T& value() const &;                                             // freestanding-deleted
+  constexpr T& value() &&;                                                  // freestanding-deleted
   constexpr const E& error() const & noexcept;
   constexpr E& error() & noexcept;
   constexpr const E&& error() const && noexcept;
@@ -3153,9 +3168,8 @@ template<class U = T>
 \constraints
 \begin{itemize}
 \item \tcode{remove_cvref_t<U>} is not \tcode{in_place_t},
-\tcode{expected}, or a specialization of \tcode{unexpected};
-\item \tcode{is_constructible_v<T\&, U>} is \tcode{true}; and
-\item \tcode{reference_constructs_from_temporary_v<T\&, U>} is \tcode{false}.
+\tcode{expected}, or a specialization of \tcode{unexpected}; and
+\item \tcode{is_constructible_v<T\&, U>} is \tcode{true}.
 \end{itemize}
 
 \pnum
@@ -3171,9 +3185,8 @@ Initializes \exposid{val} with \tcode{addressof(r)}.
 \remarks
 The expression inside \keyword{explicit} is equivalent to
 \tcode{!is_convertible_v<U, T\&>}.
-A constructor for which
-\tcode{reference_constructs_from_temporary_v<T\&, U>} is \tcode{true} ---
-one that would bind \tcode{T\&} to a temporary --- is defined as deleted.
+This constructor is defined as deleted if
+\tcode{reference_constructs_from_temporary_v<T\&, U>} is \tcode{true}.
 \end{itemdescr}
 
 \indexlibraryctor{expected}%
@@ -3491,6 +3504,13 @@ constexpr T& value() &&;
 
 \begin{itemdescr}
 \pnum
+\mandates
+\tcode{is_copy_constructible_v<remove_cv_t<remove_reference_t<E>>>} is \tcode{true}.
+For the second overload,
+\tcode{is_constructible_v<remove_cv_t<remove_reference_t<E>>, decltype(std::move(\exposid{unex}).error())>}
+is also \tcode{true}.
+
+\pnum
 \returns
 \tcode{*\exposid{val}} if \tcode{has_value()} is \tcode{true}.
 
@@ -3499,7 +3519,7 @@ constexpr T& value() &&;
 For the first overload,
 \tcode{bad_expected_access(as_const(error()))} if \tcode{has_value()} is
 \tcode{false}. For the second overload,
-\tcode{bad_expected_access(std::move(error()))} if \tcode{has_value()} is
+\tcode{bad_expected_access(std::move(\exposid{unex}).error())} if \tcode{has_value()} is
 \tcode{false}. Both overloads yield \tcode{T\&}; the value category of
 \tcode{*this} does not affect the returned reference.
 \end{itemdescr}
@@ -3568,10 +3588,13 @@ The result is an object, never a reference.
 \pnum
 The member templates \tcode{and_then}, \tcode{or_else}, \tcode{transform}, and
 \tcode{transform_error} behave as specified for the primary template
-(\ref{expected.object.monadic}), with one difference: the value is passed to
-the callable as \tcode{T\&} for every ref-qualification of \tcode{*this}. An
-rvalue \tcode{expected<T\&, E>} does not pass its referent as an rvalue; the
-object referred to is never moved from by these operations.
+(\ref{expected.object.monadic}), with two differences: the value is passed to
+the callable as \tcode{T\&} for every ref-qualification of \tcode{*this}, and
+\tcode{or_else} mandates that \tcode{G} is \tcode{expected<T\&, X>} for some
+type \tcode{X}, and returns \tcode{G(*\exposid{val})} when
+\tcode{has_value()} is \tcode{true}. An rvalue \tcode{expected<T\&, E>} does
+not pass its referent as an rvalue; the object referred to is never moved from
+by these operations.
 
 \rSec3[expected.ref.eq]{Equality operators}
 

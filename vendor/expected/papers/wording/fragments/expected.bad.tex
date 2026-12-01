@@ -5,8 +5,8 @@ namespace std {
   template<class E>
   class @\libglobal{bad_expected_access}@ : public bad_expected_access<void> {
   public:
-    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION explicit bad_expected_access(E e);
-    BEMAN_EXPECTED_CONSTEXPR_EXCEPTION const char* what() const noexcept override;
+    constexpr explicit bad_expected_access(E e);
+    constexpr const char* what() const noexcept override;
     constexpr E& error() & noexcept;
     constexpr const E& error() const& noexcept;
     constexpr E&& error() && noexcept;
@@ -23,7 +23,7 @@ The class template \tcode{bad_expected_access} defines the type of objects throw
 
 \indexlibraryctor{bad_expected_access}%
 \begin{itemdecl}
-explicit bad_expected_access(E e);
+constexpr explicit bad_expected_access(E e);
 \end{itemdecl}
 
 \begin{itemdescr}
@@ -34,7 +34,7 @@ Initializes \exposid{unex} with \tcode{std::move(e)}.
 
 \indexlibrarymember{what}{bad_expected_access}%
 \begin{itemdecl}
-const char* what() const noexcept override;
+constexpr const char* what() const noexcept override;
 \end{itemdecl}
 
 \begin{itemdescr}

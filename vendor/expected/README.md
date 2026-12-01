@@ -65,18 +65,20 @@ builtin lands in **GCC 13** and **Clang 19**, which sets the floor:
 
 * **GCC ≤ 12 / Clang ≤ 17** lack the builtin, so the trait is undefined in C++20
   mode.
-* **Clang 18** has the builtin but rejects out-of-line definitions of constrained
-  members whose `requires`-clause names the enclosing `expected<…>` type (or a
-  member typedef) with a spelling that differs from the in-class declaration —
-  GCC and Clang 19+ canonicalize these, Clang 18 does not.
+* **Clang 18** has the builtin. It rejects an out-of-line definition of a
+  constrained member whose `requires`-clause names the enclosing `expected<…>`
+  type (or a member typedef) with a spelling that differs from the in-class
+  declaration — GCC and Clang 19+ canonicalize these, Clang 18 does not. Each
+  such definition is therefore spelled exactly as its declaration, and Clang 18
+  accepts the header; it is not in the CI matrix.
 
 **MSVC is not currently supported.** In C++23 the trait is available, but MSVC
 applies the same out-of-line-definition constraint-matching strictness as Clang
 18 (`C2244: unable to match function definition to an existing declaration`).
-The fix is to make each such member's definition token-identical to its
-declaration; that work is not done here simply because we do not have direct
-MSVC access to develop and verify the workarounds. Contributions with MSVC
-access are welcome.
+The four definitions MSVC 19.52 rejected for this are now token-identical to
+their declarations, checked with Clang 18, which rejected the same four. We do
+not have direct MSVC access, so the MSVC jobs in CI, which build and test at
+C++23, are the only verification. Contributions with MSVC access are welcome.
 
 The Windows setup below is retained for contributors who want to investigate
 MSVC support. It is currently unsupported and unverified; the documented build

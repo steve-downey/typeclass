@@ -25,7 +25,13 @@ done as far as it can go. What is left of it waits on
 [reference-error-overloads](#reference-error-overloads) and on specgen, and
 [validation-findings](#validation-findings) and
 [exposition-helpers](#exposition-helpers) wait with it.
-[macro-specifiers](#macro-specifiers) waits on specgen#377.
+On the branch `specgen-0.58` (from `upstream/main` at `54bd02e`, 2026-11-30):
+the wording regenerated with specgen 0.58.0, and
+[macro-specifiers](#macro-specifiers) and
+[implementation-extras](#implementation-extras) done, now that every
+specgen request this plan waited on is closed, and
+[derived-let](#derived-let) carried out. What else that unblocks is
+in the [specgen-pin](#specgen-pin) Log entry for the day.
 
 ---
 
@@ -505,6 +511,13 @@ prevents: that is
 stage waits for it. Check: the macro appears 0 times in the wording, and
 `[expected.bad.void]` is left with the `= default` marks alone.
 
+Done on `specgen-0.58` (2026-11-30), with specgen 0.58.0: `SPECGEN_CLANG_ARGS`
+defines `__cpp_lib_constexpr_exceptions=202502L`, as
+[macro-expansion-args](#macro-expansion-args) recommends, and the header is
+unchanged. The macro appears 0 times; against the draft at n5054,
+`[expected.bad.void]` is 8 / 0, the `= default`s, and `[expected.bad]` 1 / 0,
+the parameter name.
+
 ### Stage 8 — <a id="member-routing"></a>[member-routing](#member-routing)
 
 Replace the banner comments with `// \ref{stable.name}, title` group
@@ -584,6 +597,14 @@ Not done, and why:
 - [draft-text-copies](#draft-text-copies), until the synopses of
   `bad_expected_access` match the draft's, which waits on specgen#377 and
   specgen#385.
+
+2026-11-30, with specgen 0.58.0: the deduction guide is in `unexpected`'s
+synopsis (specgen#384) and "Assignment rebinds" opens `[expected.ref.assign]`
+(specgen#383), with no change to the headers. specgen#385 covers the
+`noexcept` and `= default` cases, done under
+[implementation-extras](#implementation-extras); a parameter name in the
+synopsis has no marker yet. `[expected.bad.void]`'s synopsis is now the
+draft's, so its copy in [draft-text-copies](#draft-text-copies) can go.
 
 ### Stage 10 — <a id="class-prose"></a>[class-prose](#class-prose)
 
@@ -901,6 +922,10 @@ draft diff is the check that the class agrees with the standard.
 - 2026-11-19: the one in `expected.hpp` is gone, replaced by the source of
   `[expected.syn]` (`ad9ca81`). The two in `bad_expected_access.hpp` stay
   until the generated synopses there match the draft's.
+- 2026-11-30: `[expected.bad.void]` has no marks against n5054, so its copy
+  is gone, on `specgen-0.58`, with Steve Downey's agreement. The
+  `[expected.bad]` copy stays until the synopsis drops the constructor's
+  parameter name, which no marker does yet.
 
 ### clause-order
 
@@ -967,13 +992,21 @@ spelling, of the kind specgen#282 settled for `= delete`.
   constructors and copy assignment operators of the three `expected`
   classes, which the library declares `noexcept(...)` and the draft does
   not. Nothing is changed in the headers until specgen has a marker.
+- 2026-11-30: specgen#385 gave `\omit noexcept` and `\omit default`. On
+  `specgen-0.58`, `\omit noexcept` on `unexpected`'s three constructors,
+  `expected<T, E>`'s default constructor, and the copy constructors and copy
+  assignment operators of `expected<T, E>` and `expected<void, E>`;
+  `\omit default` on `bad_expected_access<void>`'s six special members.
+  `[expected.bad.void]` has no marks against n5054, and
+  `[expected.unexpected]` is 10 / 3, from 16 / 7. The parameter name has
+  no marker; it is the third case of specgen#385, which closed without it.
 
 ### macro-expansion-args
 
 **Question.** Which expansion of a configuration macro does the wording
 show, and where does the build say so?
-**Status.** OPEN
-**Recommendation.** The expansion the standard has: `constexpr`, by adding
+**Status.** DECIDED
+**Decision.** The expansion the standard has: `constexpr`, by adding
 `-D__cpp_lib_constexpr_exceptions=202502L` to `SPECGEN_CLANG_ARGS`.
 **Why.** specgen writes what the macro expands to in the translation unit it
 parses, so the wording follows whichever standard library and compiler
@@ -983,9 +1016,15 @@ it. Stating the macro on the command line makes the render the same on every
 machine, and the value is the one libstdc++ 16 defines. The cost is that the
 wording run and a real build may then parse the header differently, which is
 what the option is for.
+**Decided by.** Steve Downey, 2026-11-30.
 **Log.**
 - 2026-11-19: opened. With the define and the `#undef` removed, on scratch,
   the macro appears 0 times and `constexpr` stands in its place.
+- 2026-11-30: specgen#377 reads the `#undef`ed macro, so the define alone
+  does it. Carried out on `specgen-0.58` for
+  [macro-specifiers](#macro-specifiers), as recommended; still OPEN for the
+  ruling.
+- 2026-11-30: decided as recommended.
 
 ### unchanged-wording-source
 
@@ -1163,6 +1202,159 @@ headers by design, deferring to the primary template, and that belongs to
 **Log.**
 - 2026-11-19: opened, in carrying out [synopsis-shape](#synopsis-shape).
 
+### derived-let
+
+**Question.** The monadic operations name a type `U` or `G`. Now that
+specgen derives the draft's leading "Let `U` be ..." from the body's
+alias, how do the docblocks and the alias divide the work?
+**Status.** DECIDED
+**Decision.** The alias is spelled as the draft binds it, with
+`decltype((val_))` and `decltype(std::move(val_))` (`error()` for `G`), and
+the derived paragraph is the binding. Where the draft's spelling names a
+different type from the code's, the code's stays:
+[rvalue-error-binding](#rvalue-error-binding). The authored *Mandates* name `U` in the
+draft's words, and the trailing "where `U` is ..." in *Effects* goes.
+**Why.** The 21 derived paragraphs say each binding a second time beside the
+docblock's own. And the alias is read from one overload: for the `&` and
+`const&` pair it says `invoke_result_t<F, T&>`, which is wrong for `const&`.
+`decltype((val_))` is the same type in each body and is the draft's text.
+Using `U` in *Mandates* also lets `--validate` match the authored
+`is_same_v` conjunct with the derived one.
+**Decided by.** Steve Downey, 2026-11-30: take the recommendation.
+**Log.**
+- 2026-11-30: opened. Tried on the lvalue `and_then` of the primary template
+  on `specgen-0.58`: the item reads as `[expected.object.monadic]` does but
+  for the equivalent-to code block, one note fewer, and the tests pass. The
+  other 20 are left. In `[expected.ref.monadic]` the paper is the only text,
+  and `val_` is a `T*` there, so the binding is `decltype(*val_)` or `T&`,
+  which is the same type for every overload.
+- 2026-11-30: decided, and carried out on `specgen-0.58` for the 18
+  derived bindings left: the monadic operations of all three classes and
+  `value_or` of `expected<T&, E>`. 19 were derived; the other two of the
+  21 counted are authored "Let `r`" sentences. `U` in
+  `expected<T&, E>` stays `T&`. `transform` and `transform_error` called
+  the result type `U` and the error type `G2`, against the derived
+  binding; they now use the draft's names, with an authored "Let" for
+  `transform`, whose assertions are not leading. 105 notes, from 110.
+  Carrying it out found that the recommendation's `error()` is wrong for
+  the rvalue overloads when `E` is a reference, so those twelve aliases,
+  four in each class, keep
+  `E&&`: [rvalue-error-binding](#rvalue-error-binding).
+
+### rvalue-error-binding
+
+**Question.** The rvalue overloads of `or_else` and `transform_error` bind
+`G` from the error as an rvalue. When `E` is a reference, what type is
+that?
+**Status.** DECIDED
+**Decision.** The type of `std::move(unex).error()`: the held
+`unexpected<E>` is moved and then asked for the error. That is `E&&` for an
+object `E` and `E&` for a reference `E`. The same expression replaces
+`std::move(error())` wherever the wording has an rvalue error, not only in
+the binding of `G`. Not `std::move(*this).error()`, which has the same type
+but has an object declare itself expiring.
+**Why.** For `E` = `X&`, `error() &&` returns `E&&`, which collapses to `X&`,
+and the body passes `std::move(unex_).error()`, which is `X&` too, so the
+alias `E&&` is exact. The draft's spelling, `decltype(std::move(error()))`,
+is `X&&`: written into the alias it would compute a different `G`, and a
+callable taking `X&` would stop compiling. So the derived paragraph says
+`invoke_result_t<F, E&&>`, which is right for `&&` but reads `E&&` for the
+`const&&` overload it also covers. The same spelling in the authored
+*Constraints* of the rvalue `and_then` and `transform`,
+`is_constructible_v<E, decltype(std::move(error()))>`, misstates the
+code's `is_constructible_v<E, E&&>` for a reference `E`. Both belong with
+[reference-error-overloads](#reference-error-overloads): the paper's
+wording does not yet say what a reference `E` does here. A spelling that
+is exact for both overloads is `decltype(std::move(*this).error())`.
+**Decided by.** Steve Downey, 2026-11-30.
+**Log.**
+- 2026-11-30: opened, from [derived-let](#derived-let).
+- 2026-11-30: reviewed, at Steve Downey's prompting that this is the
+  `boost::optional<T&>` steal. It is, and the paper already rules on it:
+  D4280's section on shallow conversions makes move-the-wrapper-then-access
+  a guarantee and names `std::move(r).error()` as the form. The code
+  follows it everywhere: no `std::move` is applied to an error or value
+  access outside a `decltype` in a non-reference branch. The wording does
+  not: `std::move(error())` is in 26 places in the docblocks, 23 in
+  `expected-new.tex`. For a reference `E` they are, by use: 3 `error_or`
+  *Returns* and 3 `value()` *Throws*, where the library itself would
+  initialize an object from the referent as an rvalue; 7 in the rvalue
+  `or_else` and `transform_error`, which hand the callable an rvalue; 6
+  `and_then` and `transform` *Effects*, `U(unexpect, std::move(error()))`,
+  ill-formed for any reference `E`, by constructibility for `X&` and by
+  the deleted `unexpect_t` overload for `const X&`; and 7 *Constraints* and
+  *Mandates*, false for `X&`, where the code keeps the overload, and true
+  for `const X&`. A scratch program checked each against the code with a
+  type that records being moved from: nothing is, in all three classes.
+  The tests assert that for the conversions only; the rvalue `error_or`,
+  `value()` and monadic operations on a reference `E` have no such test.
+  The same-type move constructor and assignment also write
+  `std::move(rhs.error())`, 3 places, and are covered by the rebinding
+  paragraph. The working draft made the same repair to `optional`: its
+  converting constructor from `optional<U>&&` reads
+  `std::move(rhs).operator*()`. Still OPEN: the spelling is
+  `std::move(*this).error()` or `std::move(unex).error()`, which the
+  docblock of `error() &&` already uses.
+- 2026-11-30: decided, and carried out on `specgen-0.58`. `unex` is in
+  scope wherever it is needed: all three classes declare
+  `unexpected<E> unex`, in the headers and in `expected-new.tex`, and the
+  draft names an exposition-only member inside `decltype` in the same
+  positions, as `decltype(std::move(val))`. In the code the twelve aliases
+  and the two assertions of `value() &&` are in function bodies. The one
+  place `unex_` cannot be named is a leading requires-clause, and those
+  keep `E&&`, which is exact there because each overload has its own. 26
+  places in the docblocks; 22 marked and 1 unmarked in `expected-new.tex`,
+  whose marks in `[expected.expected]` go from 9 / 2 to 20 / 13 and in
+  `[expected.void]` from 7 / 0 to 18 / 11. Tests added for the guarantee;
+  1258 pass. 105 notes, unchanged. Left: the same-type move constructor
+  and assignment still read `std::move(rhs.error())`, under the rebinding
+  paragraph; and D4280's prose does not yet say why its wording marks
+  these 22 places.
+- 2026-11-30: D4280 now says why.
+  Its section on shallow conversions gained a closing paragraph naming the draft's `std::move(error())` as access-then-move and `std::move(unex).error()` as the replacement.
+  The section is retitled "An rvalue `expected` must not let its referent be stolen", since it now covers the rvalue observers and monadic operations as well as conversions.
+  Left: the same-type move constructor and assignment, as above.
+- 2026-11-30: a 23rd place marked in `expected-new.tex`, the *Mandates* of `value() &&` in `[expected.object.obs]`.
+  A `\linebreak{}` inside `std::move` had hidden it from the search.
+  The rebinding paragraph covers the move assignment only, not the two move constructors, which are in `[expected.object.cons]` and `[expected.void.cons]` with no such paragraph.
+  For a reference `E` their `std::move(rhs.error())` initializes an `unexpected<E&>` from an rvalue, which `[expected.un.ref]` rejects.
+
+### reference-result-of-transform
+
+**Question.** `transform` and `transform_error` compute the result type with `remove_cv_t`, which leaves a reference a reference.
+When the callable returns an lvalue reference, is the call ill-formed, or does it yield an `expected` that refers to the result?
+**Status.** DECIDED
+**Decision.** It yields a reference `expected`: `transform` returns `expected<U&, E>` and `transform_error` returns `expected<T, G&>`, on all three class templates.
+An rvalue reference result stays ill-formed.
+**Why.** `optional` is the precedent.
+P2988R12 widened "valid contained type" to admit lvalue references, and `optional<T>::transform` *Mandates* that definition, so a callable returning `U&` yields `optional<U&>`.
+Before this the two operations disagreed with each other and with the wording.
+The paper kept the draft's definition of "valid value type", which excludes references, so its `transform` rejected a reference result and, read literally, so did `expected<T&, E>` itself, while the code returned `expected<U&, E>`.
+The paper's relaxed rule for `unexpected` already admitted a reference `G` in `transform_error`, while the code rejected it and four compile-fail tests held it there.
+**Decided by.** Steve Downey, 2026-11-30: "4 and 5 are decided by the Optional precedent, at least in spirit."
+
+**Log.**
+- 2026-11-30: opened and decided, from a check of the base specializations against the small changes P2988R12 and its follow-up issues made to `optional` outside `[optional.ref]`.
+  Carried out on `specgen-0.58`.
+  The definition of "valid value type" in `[expected.object.general]` gains lvalue references to non-array object types, and the four *Returns* of `transform` say what `val` is for a reference `U`.
+  The code's `transform_error` assertions admit an lvalue reference `G`.
+  The four compile-fail tests now return an rvalue reference, which is still rejected, and are renamed `*_rvalue_ref_result_fail`.
+  Left: the `transform` docblocks say `expected<U, E>(in_place, ...)`, which the reference specialization deletes; the code and the paper do not.
+  Left: the hazard `optional` also has, a callable that returns a reference into the value or error of an rvalue `expected`, is not diagnosed.
+- 2026-11-30: the same check found, and this branch fixes, in the paper's wording: the move constructors' `std::move(rhs.error())`, now `std::move(rhs.unex)` (see [rvalue-error-binding](#rvalue-error-binding)); the *Constraints* of `swap`, which tested `is_swappable_v<E>` on a reference; and the *Mandates* of `value()`, which tested `is_copy_constructible_v<E>` on a reference and were missing from `[expected.ref.obs]`.
+  In the code: the deleted constructor templates of `expected<T&, E>` and `unexpected<E&>` deduced the class itself from a const rvalue and made its copy a hard error under gcc-16.
+  Left for a ruling: the *Remarks* that delete those constructors have the same hole in the paper; `[expected.syn]` declares neither `expected<T&, E>` nor `unexpected<E&>`; and `expected<T, E>` has no assertion that a reference `E` refers to an object type.
+
+- 2026-11-30: the items left above are done, at Steve Downey's direction.
+  The *Remarks* that delete the reference constructors now read "This constructor is defined as deleted if ...", after *Constraints* that no longer mention the temporary, as `optional`'s do; this covers the `in_place_t` constructor of `unexpected<E&>` too, which the code deletes and the paper had only constrained.
+  `[expected.syn]` declares `unexpected<E&>` and `expected<T&, E>`.
+  The six `transform` docblocks have the draft's shape, with *Mandates*, and no longer name the `in_place_t` constructor.
+  `expected<T, E>` and `expected<void, E>` assert that `E`, less any reference, is an object type, as `expected<T&, E>` and `unexpected<E&>` already did; nothing that compiled before is rejected, since `unexpected<E&>` already refused a function type, and the paper's `[expected.un.ref]` now says so.
+  D4280's "Monadic operations are uniform" states the reference result and the dangling hazard, which is left to the caller as it is for `optional`.
+  Left: `[expected.ref.general]` does not mark `value()` freestanding-deleted, though the synopsis now calls the specialization partially freestanding.
+- 2026-11-30: `value()` is marked freestanding-deleted in `[expected.ref.general]` and in the two docblocks, which closes the item above.
+  D4280 gains a short section, "A referent is a non-array object type": `optional<T&>` admits array and function referents and LWG4304 keeps that working, and the paper says it does not rewrite `expected` to follow without explicit direction.
+
 ### specgen-pin
 
 **Question.** How is the specgen version fixed and recorded?
@@ -1181,6 +1373,25 @@ the availability test in the makefile, and the pin are revisited then.
   status changed: a specgen from 0.44.0 on fails `make wording` on the
   headers on `main`, where an older one succeeds. The cost of having no pin
   is now a build that works or not by which specgen is on `PATH`.
+- 2026-11-30: 0.58.0 (`0d034bc`) installed from the release archive. The
+  checked-in wording on `upstream/main` (`54bd02e`) no longer matched any
+  current specgen's render, so `make wording-check` failed there; nothing
+  runs it in CI. Regenerated (branch `specgen-0.58`). `--validate` gives
+  the same 107 notes as 0.56.2. What moved: code wraps at the draft's 97
+  columns (specgen#446), and a synopsis puts a short template head on its
+  declaration's line, as the draft sometimes does; the macro, deduction
+  guide and section-prose fixes above; and 21 derived "Let" paragraphs
+  (specgen#442), the subject of [derived-let](#derived-let). Two defects
+  found, each with a scratch reproduction, not yet filed: a qualified
+  exposition-only name, `typename expected<T, E>::error_value_type`, in a
+  derived *Constraints* is shown as source, worked around with an authored
+  `\constraints` on the primary's two `error_or`; and code is wrapped by its
+  width before a specifier macro is removed, so
+  `operator=(const bad_expected_access&) noexcept;` breaks at 80 columns
+  rendered.
+- 2026-11-30: both filed, as
+  [specgen#487](https://github.com/steve-downey/specgen/issues/487) and
+  [specgen#488](https://github.com/steve-downey/specgen/issues/488).
 
 ## Requests to specgen
 
@@ -1227,6 +1438,14 @@ Filed 2026-11-19, from [synopsis-shape](#synopsis-shape):
 | [specgen#385](https://github.com/steve-downey/specgen/issues/385) | No markup leaves out of the wording what an implementation declares beyond the standard: a strengthened `noexcept`, `= default`, a parameter name. | [implementation-extras](#implementation-extras) |
 | [specgen#386](https://github.com/steve-downey/specgen/issues/386) | An empty `\constraints` removes the derived element, which the guide does not say; and a *Remarks* cannot cover a derived conjunct. | [overload-partitions](#overload-partitions), [validation-findings](#validation-findings) |
 | [specgen#392](https://github.com/steve-downey/specgen/issues/392) | With `--baseline-draft`, a `// \ref{...}` comment in a `\verbatim-synopsis` block is marked removed and added again where the draft has the same bytes. | [front-matter](#front-matter), [generated-diff](#generated-diff) |
+
+Filed 2026-11-30, from the 0.58.0 round, each with a scratch-header
+reproduction:
+
+| Issue | What | For |
+|---|---|---|
+| [specgen#487](https://github.com/steve-downey/specgen/issues/487) | A derived *Constraints* shows a qualified exposition-only name, `typename box<T>::value_kind`, as source, and the drift check does not match it with the unqualified authored spelling. | the primary template's `error_or` |
+| [specgen#488](https://github.com/steve-downey/specgen/issues/488) | Code is wrapped by its width before a specifier macro is removed, so it breaks, and aligns its continuation, by the macro's width. | `[expected.bad.void]` |
 
 Not filed: a set of Doxygen `ALIASES` for specgen's markers, until
 [api-site-markup](#api-site-markup) has one that works here.
