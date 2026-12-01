@@ -367,6 +367,12 @@ while this repository's has two.
   here can build with MSVC. Re-measured at the new commit: GCC 12 still
   cannot compile the header, and Clang 19 at C++23 still gives the 28
   `= delete` warnings.
+- 2026-12-01 — CI read, run on the pull (`0fd4f6db`): every job passes,
+  the six MSVC ones included. The floor this repository documents is met by
+  the vendored headers on every compiler its CI has. That run covers what
+  includes them today, the three reference tests; it says nothing yet about
+  the instances, which include neither until stage
+  [beman-instances](#beman-instances).
 
 ### model-disagreement
 
