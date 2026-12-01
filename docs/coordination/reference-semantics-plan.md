@@ -263,11 +263,9 @@ Runs alongside the others. Send the carried CMake change to both upstreams.
 Report to beman.expected what this work finds in it; so far the `= delete`
 message warnings on Clang 19 at C++23, GCC 12, and that MSVC cannot compile
 the header at all
-([vendored-toolchain-floor](#vendored-toolchain-floor)). `expected<T&, E>::value_type`
-as `T&` needs no report: it is a known error with a fix in progress upstream
-([vendored-defects](#vendored-defects)). What it does to a reader of
-`value_type` here is still worth sending, as evidence for why it is wrong.
-Pull from both, and keep `reference_model.test.cpp` current with what the
+([vendored-toolchain-floor](#vendored-toolchain-floor)). The last of those
+was found and fixed upstream independently, and arrived with the pull to
+`eb4a636`; the first two still hold at that commit. Pull from both, and keep `reference_model.test.cpp` current with what the
 instances actually rely on.
 
 ## Questions
@@ -346,6 +344,14 @@ while this repository's has two.
   [upstream](#upstream) reports. Not a ruling: whether to carry a fix under
   `vendor/expected` meanwhile, to keep the two new tests off MSVC, or to
   let the branch stay red there, is still open.
+- 2026-12-01 — Pulled beman.expected to `eb4a636`. It spells the four
+  constraints as their declarations do, and its own CI now builds and tests
+  with MSVC, so the Note's last sentence no longer holds and the choice
+  left open in the entry above should not need making. Whether this
+  repository's MSVC jobs pass is for the CI run on the pull to say; nothing
+  here can build with MSVC. Re-measured at the new commit: GCC 12 still
+  cannot compile the header, and Clang 19 at C++23 still gives the 28
+  `= delete` warnings.
 
 ### model-disagreement
 
@@ -384,16 +390,12 @@ nothing here is decided by an instance and nothing here is worked around in
 the instances without saying so in this list. Remove an entry when the pull
 that fixes it lands.
 
-- **`expected<T&, E>::value_type` is `T&`; it is `T`** (Steve, 2026-11-20).
-  Fixed upstream by "Make `expected<T&, E>::value_type` `T`, as
-  `optional<T&>`'s is", on beman.expected's `ref-value-type` branch, not yet
-  merged. The fix also restates the `or_else` Mandates, which compared
-  `value_type` and so could no longer tell `expected<T, X>` from
-  `expected<T&, X>`. Recorded, with what it does to a reader of
-  `value_type`, in the vendored-defect block of
-  [`reference_current_state.test.cpp`](../../tests/beman/transpose/reference_current_state.test.cpp);
-  the pull that brings the fix fails that block. Bears on
-  [reference-element-reading](../transpose/decisions.md#reference-element-reading).
+None at present.
+
+- 2026-12-01 — `expected<T&, E>::value_type` was `T&` and is `T` (Steve,
+  2026-11-20). Fixed by the pull to beman.expected `eb4a636`; its block in
+  the current-state file failed on that pull, as intended, and is deleted,
+  and `reference_model.test.cpp` asserts the member for both libraries.
 
 ### lookup-result-reference
 

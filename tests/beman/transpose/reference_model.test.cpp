@@ -78,13 +78,11 @@ static_assert(
 // that what such code materializes owns its storage. The reference is
 // `decltype(*x)`.
 //
-// The vendored beman.expected still gives expected<T&, E>::value_type as T&.
-// That is an error in beman.expected, not a second model, and is fixed
-// upstream in a change not yet merged. Until the pull that brings it, what
-// the error does here is recorded in reference_current_state.test.cpp, and
-// the assertion for `expected` that belongs beside this one is there.
+// beman.expected once gave expected<T&, E>::value_type as T&. That was an
+// error, not a second model, and the two libraries now agree.
 
 static_assert(std::is_same_v<bo::optional<int &>::value_type, int>);
+static_assert(std::is_same_v<be::expected<int &, int>::value_type, int>);
 static_assert(std::is_same_v<be::expected<int, int &>::error_type, int &>);
 
 // -- Value-returning observers return values ---------------------------------

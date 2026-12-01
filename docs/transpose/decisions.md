@@ -5164,6 +5164,12 @@ pattern, and gives the template argument, which for a reference context is
   *Proposed resolution, revised:* the element is `value_type`, `T`, read
   from the member; `carrier_value` is made to give the same answer. Not a
   ruling.
+- 2026-12-01 — The pull landed (beman.expected `eb4a636`).
+  `expected<T&, E>::value_type` is `T` in the vendored tree, the
+  vendored-defect block is gone from the current-state file, and
+  `reference_model.test.cpp` asserts the member for both libraries. The
+  question is now only the one the revised resolution names: `value_type`
+  and `carrier_value` disagree for a reference context.
 
 ---
 
