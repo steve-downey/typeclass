@@ -439,6 +439,19 @@ be written twice.
   A referent that is an array or a function is admitted by `optional<T&>`
   and not by `expected<T&, E>`; D4280 says that is intended, which makes
   it the one difference so far that is deliberate.
+- 2026-12-01 — Correction, on Steve's question: "deliberate" was the wrong
+  word for the array and function referent. Nobody decided the two should
+  differ there. `expected<T, E>` already refuses an array `T` and an array
+  or non-object `E`, as the standard requires of it, and the reference
+  forms kept those requirements for the referent. `optional<T&>` loosened
+  the same requirement of its own base template and then needed LWG 4304
+  to make `value_or` well-formed for such a referent. D4280 says it "does
+  not rewrite `expected` to pick that up", gives the cost, which is
+  `value_or` and `error_or` returning by value and `value()` throwing a
+  copy of the error, and leaves it "without explicit direction". So it is
+  a difference inherited from the base template and knowingly left, the
+  same in origin as the accidents and different only in being written
+  down. No difference found so far was chosen for its own sake.
 
 ### vendored-defects
 
