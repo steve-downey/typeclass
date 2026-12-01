@@ -5088,6 +5088,23 @@ mixing point, where `rebind_grade` today makes a `std::expected`.
   case for them: reading the wrapper whole
   ([shallow-move](../coordination/reference-semantics-plan.md#shallow-move))
   is the value-category rule.
+  *Steve, restating the scope:* "The question of own, lend, give, is
+  interesting for rebinding reference semantic types." The terms, as
+  settled in the same conversation: a *literal reference* is a real `T&`,
+  as in `tuple<T&>` or a reference member, where the language supplies the
+  read and assignment assigns through; a *rebinding reference* binds like a
+  reference, assigns like a pointer, and refuses what would dangle, and a
+  `T&` template argument to such a type asks for that and not for a `T&`
+  inside. It is limited in that it is no drop-in for a pointer: some uses
+  a pointer allows are errors, usually because they would dangle.
+  *Note, mine:* the sentence holds for the whole class and not only the
+  types spelled with `T&`: pointers, the smart pointers, `span`,
+  `reference_wrapper`. Rebinding is what rules out a literal reference
+  inside, a pointer inside is what puts the read in a function the author
+  wrote, and an authored read is what has to say whether it owns, lends or
+  gives. A proxy that assigns through and still stores a pointer has an
+  authored read too, so rebinding is the usual cause and not the
+  definition.
 
 ---
 
