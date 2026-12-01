@@ -280,7 +280,10 @@ message warnings on Clang 19 at C++23, GCC 12, and that MSVC cannot compile
 the header at all
 ([vendored-toolchain-floor](#vendored-toolchain-floor)). The last of those
 was found and fixed upstream independently, and arrived with the pull to
-`eb4a636`; the first two still hold at that commit. Pull from both, and keep `reference_model.test.cpp` current with what the
+`eb4a636`; the first two still hold at that commit. The differences from
+`optional<T&>` are reported as
+[bemanproject/expected#128](https://github.com/bemanproject/expected/issues/128)
+([model-disagreement](#model-disagreement)). Pull from both, and keep `reference_model.test.cpp` current with what the
 instances actually rely on.
 
 ## Questions
@@ -422,6 +425,20 @@ be written twice.
   differing, and two (the assignment overloads beyond these, and deleted
   overloads beyond the dangling case) not probed one by one. The list is
   what a short probe found, not a comparison of the two interfaces.
+- 2026-12-01 — A wider comparison, 71 properties over construction,
+  assignment, `emplace`, the observers, comparison, the member types and
+  `transform`, the same on GCC 16 at C++23 and C++26 and on Clang 23 with
+  libc++. 62 agree. The nine that differ are three things: the binding to
+  an owning lvalue above; `noexcept` on rebinding assignment; and an
+  `operator==` that is not constrained by what it compares. All three are
+  reported together as
+  [bemanproject/expected#128](https://github.com/bemanproject/expected/issues/128)
+  and listed under [vendored-defects](#vendored-defects). Still not
+  compared: the monadic operations other than `transform`, and the error
+  side of `expected<T, E&>`, which `optional` has nothing to set against.
+  A referent that is an array or a function is admitted by `optional<T&>`
+  and not by `expected<T&, E>`; D4280 says that is intended, which makes
+  it the one difference so far that is deliberate.
 
 ### vendored-defects
 
@@ -435,10 +452,22 @@ that fixes it lands.
   holds; `optional<T&>` does, from `optional<T>`** (found 2026-12-01).
   Taken to be an error under the working assumption in
   [model-disagreement](#model-disagreement), not confirmed as one by Steve
-  for this case. Not reported upstream yet. Recorded in the
-  vendored-difference block of
+  for this case. Reported as
+  [bemanproject/expected#128](https://github.com/bemanproject/expected/issues/128).
+  Recorded in the vendored-difference block of
   [`reference_current_state.test.cpp`](../../tests/beman/transpose/reference_current_state.test.cpp);
   the pull that makes `expected` follow fails that block.
+- **Rebinding assignment of `expected<T&, E>` is not `noexcept`;
+  `optional<T&>`'s is** (found 2026-12-01). From an lvalue, and from
+  another reference `expected`; construction and `emplace` are. Reported
+  in the same issue. Nothing here depends on it yet, so it has no block;
+  the instances' exception specifications will, from stage
+  [beman-instances](#beman-instances).
+- **`operator==` on `expected` is viable for a type with no `==`** (found
+  2026-12-01). In the primary template too, so not a reference
+  difference; `optional` and libstdc++'s `std::expected` constrain it.
+  Reported in the same issue. It makes a probe of whether two `expected`s
+  can be compared answer yes when they cannot.
 
 - 2026-12-01 — `expected<T&, E>::value_type` was `T&` and is `T` (Steve,
   2026-11-20). Fixed by the pull to beman.expected `eb4a636`; its block in
