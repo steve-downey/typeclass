@@ -5105,6 +5105,25 @@ mixing point, where `rebind_grade` today makes a `std::expected`.
   gives. A proxy that assigns through and still stores a pointer has an
   authored read too, so rebinding is the usual cause and not the
   definition.
+- 2026-12-01 — Steve: a type can lend what it does not own because it was
+  granted that capability. (Said with Lisa Lippincott's work on grants and
+  privileges in mind; no source for her terms was found from here, so what
+  follows uses the words in their plain sense and is not a reading of her.)
+  *Notes, mine.* Binding is the grant: constructing an `optional<T&>` from
+  an lvalue hands the wrapper leave to refer to it, from whoever had that
+  leave. What the wrapper warrants is then not "I own" but "I pass on only
+  what I was given, and no more". Each part of the warrant is that:
+  the referent lives as long as it would have without the wrapper, and no
+  longer; a wrapper over `const T&` passes on reading and not writing, and
+  converts from one over `T&` and never to it; a copy passes on the same
+  leave, which is why copying is sound by induction.
+  The defect this started from is then an escalation. An owner may move
+  from its object, and may give that leave away once, by `std::move`. A
+  wrapper bound to an lvalue was never given it, and
+  `boost::optional<T&>`'s assignment used it anyway. Reading the wrapper
+  whole is how the instances avoid using a privilege they cannot tell they
+  hold. And the deleted dangling overloads are the other end: refusing a
+  grant from a temporary, which has nothing to back it with.
 
 ---
 
