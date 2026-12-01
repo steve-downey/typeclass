@@ -4974,6 +4974,36 @@ mixing point, where `rebind_grade` today makes a `std::expected`.
   beman types; the same assertion, as a requirement on the adaptation,
   turns a foreign wrapper with a deep rvalue accessor into a registration
   that does not compile. Not a ruling.
+- 2026-12-01 — Overlap with P4270R1, *Free Value Or Else* (the `free_value_or` repository, `value_or.hpp`), pointed
+  out by Steve. That paper marks the same property of the same wrappers.
+  `enable_borrowed_nullable<W>` is `false` by default and `true` for `T*`,
+  `optional<T&>` and `expected<T&, E>`; `borrowed_nullable<T>` is a nullable
+  that is an lvalue or has opted in, on the pattern of `borrowed_range`; and
+  the reading protocol, `nullable`, is `bool(t)` and `*t`, which is the
+  reading half of the adaptation for the optional shape.
+  It separates two facts about a wrapper that the entry above ran together.
+  *What an rvalue read yields* decides whether the value may be moved from,
+  and is read off the wrapper: `value_or` there is
+  `static_cast<R>(*std::forward<T>(m))`, the same spelling as
+  `forward_contained` and stage
+  [shallow-move](../coordination/reference-semantics-plan.md#shallow-move).
+  *Whether the referent outlives the wrapper* decides whether a reference
+  may leave the call, and cannot be read off anything: `unique_ptr<T>` reads
+  as `T&` from an rvalue and destroys the referent with the wrapper. So it
+  has to be declared, and the default has to be "owns".
+  The check proposed in the entry above is therefore right in one direction
+  only. A wrapper that declares it lends must read as an lvalue reference
+  from an rvalue. A wrapper that reads so has declared nothing.
+  *What it does to the adaptation:* it needs the lending fact as well as
+  the read, for every ruling that lets a reference out
+  ([reference-result-wrapping](#reference-result-wrapping),
+  [reference-disjunction-join](#reference-disjunction-join),
+  [reference-traversal-result](#reference-traversal-result)). And if both
+  papers are to describe one standard library, there should be one opt-in
+  for it and not one per paper: P3200 would name P4270's, or the two would
+  have to say why not. This repository does not depend on `free_value_or`
+  and nothing here proposes that it should; whether the adaptation reads
+  that variable, mirrors it, or carries its own is open. Not a ruling.
 
 ---
 
@@ -5088,6 +5118,26 @@ not exist, so `sequence` and `array` have to decay whatever is decided here.
   rvalue that owns its value, as the model deletes its own dangling
   overloads. It rejects some code that is safe, a callable returning a
   reference to something outside its argument. Not a ruling.
+- 2026-12-01 — Overlap with P4270R1, *Free Value Or Else* (the `free_value_or` repository, `value_or.hpp`), pointed
+  out by Steve. Two things there bear on this.
+  The predicate (c) needs exists. "An rvalue that owns its value" is not
+  something an instance can work out: the dereference type does not say it,
+  since an rvalue `unique_ptr<T>` yields `T&`. P4270 has it as a declared
+  property, `borrowed_nullable`, an lvalue or a wrapper that has opted in,
+  and (c) is "a reference result requires every operand to be one". The
+  cost recorded for (c) stands, and is the one that paper accepts in its
+  own words: `reference_or(lookup(key), fallback)` is ill-formed even where
+  the reference would be consumed at once.
+  And that paper answers the (a) or (b) question for its own verbs by name
+  and not by deduction. `value_or` always produces a value. `reference_or`
+  produces a reference, and it is a Mandate that the result is a reference,
+  that the nullable is borrowed, and that nothing binds to a temporary. A
+  caller says which they want. That is the shape of the recommendation in
+  the first entry, "the reference-preserving reading available only where
+  the caller names a reference context as the target", arrived at
+  separately, and it is evidence for it: the decay stays the default for
+  `invoke` and `fmap`, and a reference result is a second, named, mandated
+  form. Not a ruling.
 
 ---
 
@@ -5202,6 +5252,31 @@ call that cannot be made has to be a call that does not match.
   (`detail::join_formable_v`), so a join that would be a `variant` with a
   reference alternative is an unsatisfied constraint. The disjunction over
   `expected` uses the same concept. The question itself is still open.
+- 2026-12-01 — Overlap with P4270R1, *Free Value Or Else* (the `free_value_or` repository, `value_or.hpp`), pointed
+  out by Steve. A disjunction whose last operand cannot fail is that
+  paper's operation: `alt(m, v)` is `value_or(m, v)` or
+  `reference_or(m, v)`. The two libraries do not give it the same result
+  type, and for references that is the open question here.
+  For values they differ already, on purpose on this side: `value_or`
+  converts, to `common_type_t<deref_t<T>, U&&>`, and `alt` never does,
+  joining to `variant` when the types differ
+  ([alternative-disjunction-semantics](#alternative-disjunction-semantics)).
+  For references, `reference_or` joins at
+  `common_reference_t<deref_t<T>, U&&>` and mandates that it is a reference
+  and binds to no temporary. That agrees with the proposed resolution
+  where the references agree, `alt(optional<T&>, T&)` is `T&`, and it goes
+  further where they do not: `T&` with `const T&` is `const T&`, and a
+  derived with a base is the base, where the rule proposed here would copy.
+  Where the proposed resolution copies a reference and a value of one type,
+  P4270 has no `reference_or` at all and sends the caller to `value_or`.
+  What P4270 adds that the proposed resolution lacks is the lifetime half.
+  A join that is a reference is sound only when every operand contributing
+  one is an lvalue or lends
+  ([context-family-keying](#context-family-keying), same date):
+  `alt(std::move(owning), fallback)` must not be `T&`, whatever the types
+  say. Not a ruling; and whether `alt` with a bare last operand should be
+  specified as those two functions, or beside them, is a question for the
+  two papers together.
 
 ---
 

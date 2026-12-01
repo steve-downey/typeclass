@@ -121,6 +121,21 @@ The repair needed no ruling, as [soft-failure](#soft-failure) did not: no
 answer to any open question lets an instance move from a referent. It is
 stage [shallow-move](#shallow-move).
 
+**Moving and lending are two facts, and a sibling paper already marks the
+second.** Whether a value may be moved from is read off the wrapper: it is
+what an rvalue read yields. Whether a reference may leave a call is not: an
+rvalue `unique_ptr<T>` reads as `T&` and takes the referent with it. P4270R1,
+*Free Value Or Else*, declares that second fact with
+`enable_borrowed_nullable`, on for `T*`, `optional<T&>` and `expected<T&, E>`,
+and uses the same wrapper-first read for the first. Every question here that
+lets a reference out of an instance needs the same declaration, and
+`alt` with a last operand that cannot fail is that paper's `value_or` and
+`reference_or` under another join. Logged 2026-12-01 under
+[context-family-keying](../transpose/decisions.md#context-family-keying),
+[reference-result-wrapping](../transpose/decisions.md#reference-result-wrapping)
+and
+[reference-disjunction-join](../transpose/decisions.md#reference-disjunction-join).
+
 **Toolchains.** The vendored headers and both new tests compile on GCC 13 to
 17 and Clang 19 to 23, at C++23 and C++26, on libstdc++ and libc++. GCC 12
 cannot compile beman.expected. Clang 19 at C++23 reports 28 warnings from
