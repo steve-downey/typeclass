@@ -3365,6 +3365,10 @@ applies.
 a normalization problem for senders, not a trait fix. Revisit after
 `collect` lands and after the monad-basis work has its sender-shaped
 (demo) carrier tests.
+**Log:**
+- 2026-12-01 — [instance-focus-selection](#instance-focus-selection) asks
+  whether the channel is choosable: `let_error` and `let_stopped` are the
+  same question on the other two channels.
 
 ---
 
@@ -4859,3 +4863,927 @@ definitions. The standard has one order, so the paper is unaffected.
   sort by a different name on GCC than before -- nothing nests one, and the
   goldens are byte-identical; and specgen renders the synopsis without the
   inline namespace, so the wording does not see it.
+
+---
+
+## context-family-keying
+
+**Question:** How does one implementation of an instance serve two families
+of the same shape -- `std::optional` and `beman::optional::optional`,
+`std::expected` and `beman::expected::expected` -- and what happens when an
+operation is handed operands from both?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[beman-instances](../coordination/reference-semantics-plan.md#beman-instances).
+The instances are keyed on the std templates by pattern, and so is everything
+they are built from: `detail::is_optional_v`, `is_expected_v`,
+`detail::is_failure_carrier`, `carrier_value`, `grade_of`, and every
+`rebind_grade` specialization, which all *produce* `std::expected`. The beman
+types therefore have no instance of anything
+(`tests/beman/transpose/reference_current_state.test.cpp`), and
+`beman::expected::expected` is not a graded context. Both families are wanted:
+the std instances are what P3200 proposes, and the beman types are the only
+place `expected<T&, E>` exists.
+Three things have to be said. *The key:* a template template parameter on the
+implementation, a concept that both families satisfy, or two copies. *The
+wording:* the instance headers are specgen inputs
+([wording-generation](#wording-generation)), and the paper shows `optional`
+and `expected` and no family. *Mixing:* which family a result is in when the
+operands disagree, or when the library has to make one from a bare value at a
+mixing point, where `rebind_grade` today makes a `std::expected`.
+**Log:**
+- 2026-11-20 — Raised while vendoring beman.optional and beman.expected
+  (`docs/vendoring.md`). *Proposed resolution:* parameterize each
+  implementation on the family, as a template template parameter together with
+  the tags that go with it (`nullopt`, `in_place`, `unexpect`, `unexpected`),
+  and register it once per family. The object's own family is the family of
+  everything it produces, including what it makes from a bare operand.
+  Operands from two families in one call are ill-formed; converting is the
+  caller's, with the wrapper's own converting constructor. The wording keeps
+  naming `optional` and `expected`, which is what it means. Not a ruling.
+- 2026-11-20 — Direction (Steve), on reading the first entry; not yet a
+  ruling. In the proposal there is one `optional` and one `expected`, the
+  ones the library makes, and beman's stand for them until they are the
+  standard's. The case that outlives the two families is extension: an API
+  that returns some other expected-like. The answer wanted is how such an
+  operand is pulled into ours, not how the caller is made to convert it.
+  *Measured the same day:* there is no conversion between
+  `std::optional<int>` and `beman::optional::optional<int>`, or between the
+  two `expected<int, int>`, in either direction, implicit or explicit. So
+  "converting is the caller's", in the entry above, means writing the three
+  cases by hand at each call, and that proposal is withdrawn.
+  *What the question becomes:* the family of a result when the operands are
+  of more than one; whether the answer may depend on operand order, which
+  today keys the lookup on the first; what a foreign expected-like has to
+  supply to be read, a shape, a declared opt-in, or a whole instance; and
+  that it is read in place, through `has_value`, `*` and `error`, with only
+  the result constructed, so that mixing costs no copy of an operand.
+- 2026-11-21 — Ruling (Steve), on one part: there will be no converting
+  constructors between the beman wrappers and the std ones, in
+  beman.optional or in beman.expected. The beman types exist to be exactly
+  the interface of the std types, in another namespace, and a conversion to
+  a second family is not in that interface. With it, the principle the rest
+  has to meet: this library works in terms of `beman::optional` and
+  `beman::expected`, and under open for extension it has to work with a
+  wrapper it has never heard of, the example given being a `bsl::optional`
+  in the interface of a `bsl` container, by an adaptation and not by an
+  implicit conversion.
+  *Reading, mine, to be confirmed:* the adaptation is supplied by the
+  programmer for a wrapper the library cannot name, and may be supplied by
+  the library for one it can, which is `std`.
+  *What it does to the question:* `std` and beman were never the two
+  families. They are the first two of an open set, and the parameter that
+  lets one implementation serve both is the same thing a programmer with a
+  third has to be able to write. The template template parameter proposed
+  in the first entry was an internal device; it is replaced by an extension
+  point.
+  *Proposed resolution, revised:* the adaptation is a typeclass object in
+  the library's own pattern, a lookup variable keyed on the wrapper, that
+  says how to read one (`has_value`, the value, and for an expected-like
+  the error) and how to make one (the wrapper over another type, empty,
+  holding a value, holding an error). The library supplies it for the beman
+  types and for `std`, and supplies a ready-made one for any wrapper with
+  `std`'s interface, so that the programmer with a `bsl::optional` writes
+  one declaration and the programmer with something stranger writes a small
+  struct. Registering the adaptation is what gives a wrapper every instance.
+  Operands are read in place through it and never converted. When every
+  operand of a call is of one family the result is of that family, made by
+  its adaptation; when they are of more than one, the result is ours. A
+  sketch outside the tree, with a `std`-shaped foreign optional and one
+  that is nothing like `std`, gives those result types in either operand
+  order, with no copy or move of an operand's value. Not a ruling.
+  *Still open under it:* whether a call all of one foreign family should
+  answer in that family at all, or always in ours, which needs only the
+  reading half of the adaptation; what the library does when it must make a
+  wrapper in a family whose construction it does not understand, an
+  allocator-aware one above all, where "the default allocator" is a wrong
+  answer nobody chose; and what the result is when a ruling calls for a
+  reference context and the family has none, as `std::expected` has not.
+- 2026-12-01 — Observation from the move-stealing audit (stage
+  [shallow-move](../coordination/reference-semantics-plan.md#shallow-move)).
+  The reading half of the adaptation is where a referent would be stolen.
+  The library never moves from an owning operand by `std::move(*operand)`;
+  it forwards the operand and reads it, `*std::forward<OPERAND>(operand)`,
+  so the wrapper's rvalue accessor decides whether the value expires with
+  the wrapper. An adaptation that is handed the operand has to keep that
+  property, and one written as "read the value, then cast it to the
+  operand's category" (`std::forward_like`, or `std::move` of an lvalue
+  read) is the `boost::optional<T&>` defect, supplied by the user. Two
+  things follow for the shape of the extension point. The read takes the
+  operand with its value category and returns what the wrapper returns; the
+  library does not add an rvalue cast to what comes back. And the property
+  can be checked where the adaptation is registered: for a wrapper whose
+  element is declared a reference, the read of an rvalue wrapper is an
+  lvalue reference. `reference_model.test.cpp` asserts exactly that of the
+  beman types; the same assertion, as a requirement on the adaptation,
+  turns a foreign wrapper with a deep rvalue accessor into a registration
+  that does not compile. Not a ruling.
+- 2026-12-01 — Overlap with P4270R1, *Free Value Or Else* (the `free_value_or` repository, `value_or.hpp`), pointed
+  out by Steve. That paper marks the same property of the same wrappers.
+  `enable_borrowed_nullable<W>` is `false` by default and `true` for `T*`,
+  `optional<T&>` and `expected<T&, E>`; `borrowed_nullable<T>` is a nullable
+  that is an lvalue or has opted in, on the pattern of `borrowed_range`; and
+  the reading protocol, `nullable`, is `bool(t)` and `*t`, which is the
+  reading half of the adaptation for the optional shape.
+  It separates two facts about a wrapper that the entry above ran together.
+  *What an rvalue read yields* decides whether the value may be moved from,
+  and is read off the wrapper: `value_or` there is
+  `static_cast<R>(*std::forward<T>(m))`, the same spelling as
+  `forward_contained` and stage
+  [shallow-move](../coordination/reference-semantics-plan.md#shallow-move).
+  *Whether the referent outlives the wrapper* decides whether a reference
+  may leave the call, and cannot be read off anything: `unique_ptr<T>` reads
+  as `T&` from an rvalue and destroys the referent with the wrapper. So it
+  has to be declared, and the default has to be "owns".
+  The check proposed in the entry above is therefore right in one direction
+  only. A wrapper that declares it lends must read as an lvalue reference
+  from an rvalue. A wrapper that reads so has declared nothing.
+  *What it does to the adaptation:* it needs the lending fact as well as
+  the read, for every ruling that lets a reference out
+  ([reference-result-wrapping](#reference-result-wrapping),
+  [reference-disjunction-join](#reference-disjunction-join),
+  [reference-traversal-result](#reference-traversal-result)). And if both
+  papers are to describe one standard library, there should be one opt-in
+  for it and not one per paper: P3200 would name P4270's, or the two would
+  have to say why not. This repository does not depend on `free_value_or`
+  and nothing here proposes that it should; whether the adaptation reads
+  that variable, mirrors it, or carries its own is open. Not a ruling.
+- 2026-12-01 — What "lends" warrants, and how many such facts a wrapper
+  has (Steve, same day, in conversation; "lend" is his word for the
+  wrapper's side of a borrow).
+  *The warrant,* as worked out there. For every value of the type: the
+  referent's lifetime is not the wrapper's, so destroying, moving from or
+  assigning to the wrapper invalidates no reference already read from it; a
+  reference read from a copy of the wrapper is as good as one read from the
+  original; and an rvalue wrapper reads as an lvalue, since a type that
+  does not own an object cannot give leave to move from it. It does not
+  warrant that the referent is alive, only that the wrapper does not
+  shorten what it was given; nor exclusivity; nor constness. A consumer
+  gains one permission, that a reference read from an rvalue wrapper may
+  outlive the call, and loses one, to move.
+  *It is a property of a read, not of a type.* `expected<T&, E>` lends its
+  value and owns its error, and `expected<T, E&>` the reverse.
+  *Steve:* that is the same one-sidedness as the default monad instance for
+  `expected`, or for `Either`, which looks at one side only. The number of
+  such reads is two at most in practice and one for generic code; `Either`
+  is too special to generalize from, and so is `pair`.
+  *Reading, mine, to be confirmed:* an instance has one focus, the
+  parameter it is an instance over, and that is the only read whose result
+  it hands to a callable or lets out as a reference. The other side it
+  carries: whole, by moving the holder, which needs the rule of stage
+  [shallow-move](../coordination/reference-semantics-plan.md#shallow-move)
+  and no lending fact, or by copying it into an owning join, which needs
+  neither ([reference-error-grade](#reference-error-grade)). An operation
+  that does read the other side as its element is the instance over the
+  flipped context, with one focus again. So the adaptation carries one
+  lending fact, for its focus, which is also all that P4270's
+  `enable_borrowed_nullable` says of `expected<T&, E>`, and not one per
+  alternative. Not a ruling.
+- 2026-12-01 — Steve's leaning, not yet a ruling: one lending property per
+  type, for its main read, and for an `expected` the error side taken as
+  not lent by default. *Why (Steve):* as C++ stands there is nothing to hang
+  a per-read property on, because no type distinguishes one read of a
+  wrapper from another; an attribute would not do it either, being
+  ignorable and needing a good deal of reflection machinery to consult.
+  *What follows, mine, to be confirmed.*
+  "Not lent" has to keep meaning only "a reference from this read may not
+  outlive an rvalue wrapper". It must not come to mean "owned, so an rvalue
+  may be moved from". Those are the two facts separated in the entry above,
+  and the default is safe only because they stay separate: an undeclared
+  error side lets no reference out, and
+  `std::move(w).error()` still yields `E&` for a reference error, so
+  nothing is stolen either. The cost of the default is a copy where a
+  reference would have been sound.
+  For the wrappers the library can name, the second read does have a type
+  to look at: the wrapper's own argument. `expected<T, E&>::error_type` is
+  a reference type, and a wrapper that spells an alternative as a reference
+  has said that it lends it. That recovers the error side of the beman
+  types with no second property, and leaves a foreign wrapper that says
+  nothing at the default.
+  And inside this library the adaptation object is per focus already. If a
+  flipped instance exists
+  ([instance-focus-selection](#instance-focus-selection)) it has its own
+  adaptation, which can carry its own fact. So the one-property rule is the
+  one for the vocabulary a standard trait can express, P4270's included,
+  and does not stop the library knowing more where it has somewhere to
+  keep it.
+- 2026-12-01 — Scope (Steve): owning, lending and giving are questions
+  about wrappers and types with reference semantics only. For a type with
+  value semantics the same properties are already part of the value
+  category in the type system: `struct { int val; }` can have simple and
+  correct `val()` overloads, and needs none of the three words.
+  *Notes, mine.* The language already gives both answers for a data member,
+  checked on GCC 16: a member of object type takes the value category and
+  the constness of the object it is read from, and a member of reference
+  type is an lvalue whatever it is read from, with the constness of its
+  own type. That holds for a `T&&` member too, so the language has an
+  answer for owning and for lending and none for giving. A wrapper over a
+  reference stores a pointer and presents it through a function, and so
+  has to restate by hand, in its ref-qualified overloads, what a reference
+  member would have had for nothing; the `boost::optional<T&>` defect was
+  that restatement done wrongly. What is left for a declaration is the one
+  case neither rule covers, a handle that owns through an indirection and
+  reads as an lvalue, which is why the default is "does not lend".
+  So nothing is asked of the owning contexts, and the instances need no
+  case for them: reading the wrapper whole
+  ([shallow-move](../coordination/reference-semantics-plan.md#shallow-move))
+  is the value-category rule.
+  *Steve, restating the scope:* "The question of own, lend, give, is
+  interesting for rebinding reference semantic types." The terms, as
+  settled in the same conversation: a *literal reference* is a real `T&`,
+  as in `tuple<T&>` or a reference member, where the language supplies the
+  read and assignment assigns through; a *rebinding reference* binds like a
+  reference, assigns like a pointer, and refuses what would dangle, and a
+  `T&` template argument to such a type asks for that and not for a `T&`
+  inside. It is limited in that it is no drop-in for a pointer: some uses
+  a pointer allows are errors, usually because they would dangle.
+  *Note, mine:* the sentence holds for the whole class and not only the
+  types spelled with `T&`: pointers, the smart pointers, `span`,
+  `reference_wrapper`. Rebinding is what rules out a literal reference
+  inside, a pointer inside is what puts the read in a function the author
+  wrote, and an authored read is what has to say whether it owns, lends or
+  gives. A proxy that assigns through and still stores a pointer has an
+  authored read too, so rebinding is the usual cause and not the
+  definition.
+- 2026-12-01 — Steve: a type can lend what it does not own because it was
+  granted that capability. (Said with Lisa Lippincott's work on grants and
+  privileges in mind; no source for her terms had been found when this
+  was written, so it uses the words in their plain sense. The source is in
+  the next entry.)
+  *Notes, mine.* Binding is the grant: constructing an `optional<T&>` from
+  an lvalue hands the wrapper leave to refer to it, from whoever had that
+  leave. What the wrapper warrants is then not "I own" but "I pass on only
+  what I was given, and no more". Each part of the warrant is that:
+  the referent lives as long as it would have without the wrapper, and no
+  longer; a wrapper over `const T&` passes on reading and not writing, and
+  converts from one over `T&` and never to it; a copy passes on the same
+  leave, which is why copying is sound by induction.
+  The defect this started from is then an escalation. An owner may move
+  from its object, and may give that leave away once, by `std::move`. A
+  wrapper bound to an lvalue was never given it, and
+  `boost::optional<T&>`'s assignment used it anyway. Reading the wrapper
+  whole is how the instances avoid using a privilege they cannot tell they
+  hold. And the deleted dangling overloads are the other end: refusing a
+  grant from a temporary, which has nothing to back it with.
+- 2026-12-01 — The source, found at Steve's direction: Lisa Lippincott,
+  *Balancing the Books*, C++Now 2025 keynote
+  (<https://schedule.cppnow.org/session/2025/balancing-the-books/>, slides
+  linked there). Read from the slides only, 76 of them, with no recording;
+  what a slide does not show is not claimed here. The words "grant" and
+  "privilege" are not on them. Her terms are Hohfeld's (1913), and the
+  system is double-entry bookkeeping over tokens.
+  *What the slides have.* Contract assertions inspect values; rules "beyond
+  the values of objects" need runtime data hidden from the code being
+  checked, and she asks whether a later contracts facility could provide
+  borrow and freeze correctness, which C++26's does not. An object has
+  three tokens, for its value, its lifetime and its storage. A token is one
+  of two kinds. A *right* prevents change, cannot be duplicated, can be
+  transferred, is handed back intact to request a change, and may issue
+  immunities by taking on disabilities. An *immunity* prevents change,
+  cannot be duplicated, goes back only to its issuer, is not valid for
+  requesting a change, and may issue further immunities the same way. A
+  function interface says what crosses the call: `transfer a, b;` before
+  and after `implementation;`, `transfer a(maybe_uninitialized), const b;`
+  for assignment, `transfer_reference result = a;` for a returned
+  reference, a pointer said to point into the ledger column of what it
+  refers to, and `span_ref` as a bulk reference type whose referents move
+  as bulk tokens. Each function keeps a ledger of credits and debits, and
+  a path where it does not balance is an error path.
+  *Correspondence, mine, to be confirmed.*
+  The two facts kept apart above are two of her three columns. Whether a
+  value may be moved from is who holds the value token; whether a
+  reference may outlive a wrapper is the lifetime token. That they are
+  separate tokens is the same observation.
+  Owning is holding the right. Lending is issuing an immunity, and a
+  lender that does not own is her last bullet: the holder of an immunity
+  may issue further ones. That is Steve's sentence of the entry above,
+  from her side.
+  Giving is a transfer of the value token that is not matched by one back,
+  or comes back `maybe_uninitialized`, while lifetime and storage stay
+  with the owner, who still destroys the object. The defect this began
+  with is a debit with no credit: a value token spent by something that
+  held only an immunity.
+  `transfer_reference result = a` is the lending fact, stated per function
+  and per call, where `enable_borrowed_nullable` states it per type; and
+  "bulk reference type" is her name for part of what was called a
+  rebinding reference here.
+  *Where it does not fit, and it matters.* An immunity is not valid for
+  requesting change, so it is the read-only loan: `optional<const T&>`.
+  A mutable loan is the right itself, transferred and returned, and a
+  right cannot be duplicated. `optional<T&>` is copyable, and "a copy is
+  as good as the original" was listed as part of what a lender warrants.
+  For a mutable referent that is exactly what her books would not
+  balance. So the warrant as written describes what C++ lenders do, and
+  the read-only half of it is the half with an accounting behind it.
+- 2026-12-01 — Steve: destructive move would have made this more
+  coherent, though it had its own problems being retrofitted into the
+  language.
+  *Notes, mine.* The move C++ has is why her ledger needs three tokens for
+  one object. It transfers the value and leaves lifetime and storage with
+  the source, which is still destroyed later, and nothing records whether
+  the value was taken: "valid but unspecified" is `maybe_uninitialized`
+  under another name. A destructive move would carry value and lifetime
+  together, so giving would be the whole right changing hands. A wrapper
+  over `T&&` would then have a meaning, a right that must be used exactly
+  once, and would be move-only. And moving out through a lender would not
+  compile, since nothing can be relocated out of what its holder does not
+  own, where today it is a convention the instances keep.
+  The retrofit problems are the cases this work is about. A destructive
+  move is sound only on something owned by name: through a reference or a
+  pointer, the owner's scope still expects to destroy the referent, and
+  every rebinding reference is on that side. Beyond that, a move on one
+  path and not another needs the source's liveness tracked, and a move
+  from one member or element leaves a whole that is partly destroyed.
+
+---
+
+## reference-operand-constness
+
+**Question:** What does an instance hand a callable for an operand that holds
+a reference: the referent as the wrapper yields it, or a `const` view of it?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
+[operand-value-category](#operand-value-category) decided that an lvalue
+operand's value reaches the callable as a `const` lvalue, whether or not the
+operand is `const`, because anything else "hands `function` a mutable
+reference into the caller's operand". `detail::contained_ref_t` implements
+that by adding `const` to whatever `*operand` is. For an operand that owns its
+value that is the right reading. For `optional<T&>` the referent is not in the
+operand, and the model's `const` is shallow: `*o` is `T&` on a `const`
+wrapper, and deep `const` is spelled `optional<const T&>`.
+Measured on `std::optional<int&>`, libstdc++ 16 at C++26, and pinned in
+`tests/beman/transpose/reference_current_state.test.cpp`. One referent, three
+answers:
+
+| operation | operand | callable receives |
+| --------- | ------- | ----------------- |
+| `invoke` | lvalue | `const int&` |
+| `invoke` | rvalue | `int&` |
+| `fmap`, `bind` | `const` lvalue | `int&` |
+
+The first row is the rule applied. The second is the model's shallow value
+category arriving through `decltype(*std::declval<OPERAND>())`. The third is
+`const VALUE_TYPE&` with `VALUE_TYPE = int&`, which collapses.
+**Log:**
+- 2026-11-20 — Raised by the probes behind the plan. *Proposed resolution:*
+  the callable receives what the wrapper yields, `T&`, in every category and
+  from every operation. The existing rule is kept and restated as what it was
+  for: an operand that owns its value presents it `const` unless the operand
+  is an rvalue. Whether an operand owns its value is read from the wrapper,
+  not from a list of types: it does when `*std::as_const(operand)` and
+  `*operand` differ in type, or `*std::move(operand)` is an rvalue. Not a
+  ruling.
+- 2026-11-20 — Measured for the cases that would be worst, on
+  `std::optional<std::string&>`, GCC 16. An rvalue operand does not give up
+  its referent: `invoke` with a by-value callable, `invoke` with a
+  forwarding one, and `bind` with a forwarding one each leave the referent
+  intact, and the same forwarding callable on an rvalue
+  `std::optional<std::string>` moves from the value, as it should. So no
+  operation hands a reference operand's referent on as an rvalue today, and
+  whatever is decided has to keep that. `fmap` on a `const
+  std::optional<int&>` with a callable taking `int&` compiles and writes
+  through; that is the model's shallow `const` and not this library's to
+  change.
+
+---
+
+## reference-result-wrapping
+
+**Question:** When a callable returns an lvalue reference, is the result a
+context over the value or over the reference?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
+Every instance decays: `invoke`, `fmap` and `pure` build
+`optional<remove_cvref_t<R>>`, `detail::expected_result` and `bind_result_t`
+do the same, and `detail::holdable_value` is defined on the decayed type. The
+model does not: `transform` wraps what the callable returns, so a callable
+returning `U&` yields `optional<U&>` or `expected<U&, E>`, and on libstdc++ 16
+`std::optional<int>::transform` already does. So the typeclass verb and the
+member disagree today on one standard type, with one callable
+(`tests/beman/transpose/reference_current_state.test.cpp`).
+Keeping the reference has a cost the decay does not. A callable that returns
+a reference into its argument, applied to an rvalue operand, yields a context
+bound into a temporary. The member has the same hazard and accepts it. It
+also changes a deduced type for code that compiles today, which
+[grading-footprint](#grading-footprint) treated as the thing never to do, and
+it cannot be a property of one instance: `vector<U&>` and `array<U&, N>` do
+not exist, so `sequence` and `array` have to decay whatever is decided here.
+**Log:**
+- 2026-11-20 — Raised by the probes behind the plan. *Proposed resolution:*
+  none offered as settled. The two coherent answers are (a) decay everywhere,
+  as now, and say in the paper that `invoke` is not `transform`: it produces
+  values, and a caller who wants a reference result returns
+  `reference_wrapper` or uses the member; (b) wrap what the callable returns
+  wherever the context can hold a reference, which matches the member and
+  makes the result depend on the context. (a) keeps every golden and every
+  instance uniform. (b) is what the model's own principles say. The
+  recommendation, weakly held, is (a) for `invoke`, `fmap` and `pure`, with
+  the reference-preserving reading available only where the caller names a
+  reference context as the target. Steve's call; it is a paper-surface
+  decision for P3200.
+- 2026-11-20 — The same decay is in `eliminate`: arms that all return
+  `int&` join to `int`, where `std::visit` over the same arms returns `int&`.
+  Pinned beside the rest. Whatever is decided here is decided for the join of
+  arms too.
+- 2026-11-20 — Three costs of the decay, measured on GCC 16, none of them
+  visible at the call. `fmap(&employee::name, e)` on an lvalue
+  `std::optional<employee>` is `std::optional<std::string>`, a copy of the
+  string, where `e.transform(&employee::name)` is
+  `std::optional<std::string&>`. A write through the result of `fmap` with a
+  callable returning `std::string&` on `std::optional<employee&>` changes
+  the copy and leaves the referent as it was; the same write through the
+  result of `transform` changes the referent. A callable returning a
+  reference to a type that cannot be copied (`std::mutex&`) is a hard error
+  from inside `optional.hpp`, not a call that does not match, because
+  `holdable_value` asks about the decayed type and not about constructing it
+  from the reference. That last is a soft-failure defect whichever way the
+  question goes. And the cost of keeping, measured the same way: an rvalue
+  `std::optional<employee>` with a callable `const employee&` to
+  `const std::string&` gives `std::optional<const std::string&>` from
+  `transform`, bound into the temporary, and compiles without a diagnostic.
+  A third answer is therefore on the table beside (a) and (b): (c) keep the
+  reference, and make a reference result ill-formed when an operand is an
+  rvalue that owns its value, as the model deletes its own dangling
+  overloads. It rejects some code that is safe, a callable returning a
+  reference to something outside its argument. Not a ruling.
+- 2026-12-01 — Overlap with P4270R1, *Free Value Or Else* (the `free_value_or` repository, `value_or.hpp`), pointed
+  out by Steve. Two things there bear on this.
+  The predicate (c) needs exists. "An rvalue that owns its value" is not
+  something an instance can work out: the dereference type does not say it,
+  since an rvalue `unique_ptr<T>` yields `T&`. P4270 has it as a declared
+  property, `borrowed_nullable`, an lvalue or a wrapper that has opted in,
+  and (c) is "a reference result requires every operand to be one". The
+  cost recorded for (c) stands, and is the one that paper accepts in its
+  own words: `reference_or(lookup(key), fallback)` is ill-formed even where
+  the reference would be consumed at once.
+  And that paper answers the (a) or (b) question for its own verbs by name
+  and not by deduction. `value_or` always produces a value. `reference_or`
+  produces a reference, and it is a Mandate that the result is a reference,
+  that the nullable is borrowed, and that nothing binds to a temporary. A
+  caller says which they want. That is the shape of the recommendation in
+  the first entry, "the reference-preserving reading available only where
+  the caller names a reference context as the target", arrived at
+  separately, and it is evidence for it: the decay stays the default for
+  `invoke` and `fmap`, and a reference result is a second, named, mandated
+  form. Not a ruling.
+
+---
+
+## reference-context-pure
+
+**Question:** What does `pure` yield on the object over a reference context?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
+`applicative<optional<T&>>.pure(lvalue)` yields `optional<T>`: not the
+object's own context. `zero()` on the same object yields `optional<T&>`. The
+conformance concepts ask an object for `pure(declval<element>)` and compose
+the result with operands of the object's context, so an object whose `pure`
+leaves its context is conforming only by the accident that the instances
+ignore which object they were reached through. The model has an opinion on
+the other reading too: nothing constructs a value through a reference
+wrapper, `make_optional` rejects reference types, and binding `pure`'s
+argument would dangle for every rvalue.
+**Log:**
+- 2026-11-20 — Raised by the probes behind the plan. *Proposed resolution:*
+  `pure` always yields an owning context, by copy, and the paper says so:
+  `pure` makes a value, and a reference context is entered by constructing
+  one. The round trip the framework relies on is then stated between the
+  reference context and its owning counterpart, which is the model's
+  conversion to an owning wrapper. Depends on
+  [reference-result-wrapping](#reference-result-wrapping). Not a ruling.
+
+---
+
+## reference-element-reading
+
+**Question:** What is the element type of a context that holds a reference,
+and where is it read from?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
+`applicative_value` reads `value_type`, which in the model is `T` for a
+wrapper over `T&` (`tests/beman/transpose/reference_model.test.cpp`). So the
+element of `optional<int&>` reads as `int`, and the conformance probes, the
+traversal's context inference, and `monad`'s `element_type` all start from
+that reading. `carrier_value` in `expected.hpp` is a second reading, by
+pattern, and gives the template argument, which for a reference context is
+`T&`. The vendored beman.expected gives `expected<T&, E>::value_type` as
+`T&`. That is an error in beman.expected and not a second model; see the Log.
+**Log:**
+- 2026-11-20 — Raised by the probes behind the plan. *Proposed resolution:*
+  the element is the decayed type in both, `T`, with `applicative_value`
+  specialized for the reference forms instead of trusting `value_type`. What
+  an operation hands a callable is a separate fact, answered by
+  [reference-operand-constness](#reference-operand-constness). The
+  disagreement between the two models goes back to beman.expected as a
+  finding, whichever way this is decided. Not a ruling.
+- 2026-11-20 — Correction (Steve): `expected<T&, E>::value_type` being `T&`
+  is an error in beman.expected, and is being fixed there ("Make
+  `expected<T&, E>::value_type` `T`, as `optional<T&>`'s is", not yet merged
+  upstream). The entry above raised it as a disagreement between two models
+  and proposed working around it; it is neither a disagreement nor this
+  library's to work around, and the Note is restated accordingly. This is a
+  statement about the model, not a ruling on the question here.
+  *What it changes:* `value_type` is `T` in both families, so it can be
+  trusted, and the reason given above for specializing `applicative_value`
+  is gone. What is left of the question is the second reading:
+  `carrier_value` gives the template argument, `T&`, where `value_type`
+  gives `T`, and the two have to agree.
+  *Until the pull:* the vendored tree still has `T&`.
+  [`reference_current_state.test.cpp`](../../tests/beman/transpose/reference_current_state.test.cpp)
+  records it as a vendored defect, with what it does to a reader of
+  `value_type`: `applicative_value_t` is `int&`, not an object type, and
+  `declval` of it, which is how the conformance probes in `apply.hpp` and
+  `alternative.hpp` ask an instance about a value of the element type, is an
+  lvalue for `expected` and an rvalue for `optional`. That is evidence for
+  why `T&` is wrong, kept for the report upstream, and the pull that brings
+  the fix fails that block.
+  *Proposed resolution, revised:* the element is `value_type`, `T`, read
+  from the member; `carrier_value` is made to give the same answer. Not a
+  ruling.
+- 2026-12-01 — The pull landed (beman.expected `eb4a636`).
+  `expected<T&, E>::value_type` is `T` in the vendored tree, the
+  vendored-defect block is gone from the current-state file, and
+  `reference_model.test.cpp` asserts the member for both libraries. The
+  question is now only the one the revised resolution names: `value_type`
+  and `carrier_value` disagree for a reference context.
+
+---
+
+## reference-disjunction-join
+
+**Question:** What is the join of a disjunction whose operands contribute
+references?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
+[alternative-disjunction-semantics](#alternative-disjunction-semantics)
+defines the join over value types: the one type when the operands agree,
+`std::variant` of the distinct types otherwise. With reference operands,
+`alt(optional<int&>&, optional<int&>&)` has no viable overload, and
+`alt(optional<int&>&, int&)` is a hard error from inside `std::variant`, which
+has no reference alternatives. The second is a defect whatever is decided: a
+call that cannot be made has to be a call that does not match.
+**Log:**
+- 2026-11-20 — Raised by the probes behind the plan. *Proposed resolution:*
+  references that agree join to the reference, so `alt` of two `optional<T&>`
+  is an `optional<T&>` and `alt(optional<T&>, T&)` is a `T&`. A reference and
+  a value of the same type join to the value, by copy. References to
+  different types follow the value rule on the decayed types, by copy, until
+  `variant` has reference alternatives. The hard error is repaired first, by
+  stage [soft-failure](../coordination/reference-semantics-plan.md#soft-failure),
+  without waiting for this. Not a ruling.
+- 2026-11-20 — Repaired by stage
+  [soft-failure](../coordination/reference-semantics-plan.md#soft-failure).
+  `detail::joins_into` asks first whether the join can be formed
+  (`detail::join_formable_v`), so a join that would be a `variant` with a
+  reference alternative is an unsatisfied constraint. The disjunction over
+  `expected` uses the same concept. The question itself is still open.
+- 2026-12-01 — Overlap with P4270R1, *Free Value Or Else* (the `free_value_or` repository, `value_or.hpp`), pointed
+  out by Steve. A disjunction whose last operand cannot fail is that
+  paper's operation: `alt(m, v)` is `value_or(m, v)` or
+  `reference_or(m, v)`. The two libraries do not give it the same result
+  type, and for references that is the open question here.
+  For values they differ already, on purpose on this side: `value_or`
+  converts, to `common_type_t<deref_t<T>, U&&>`, and `alt` never does,
+  joining to `variant` when the types differ
+  ([alternative-disjunction-semantics](#alternative-disjunction-semantics)).
+  For references, `reference_or` joins at
+  `common_reference_t<deref_t<T>, U&&>` and mandates that it is a reference
+  and binds to no temporary. That agrees with the proposed resolution
+  where the references agree, `alt(optional<T&>, T&)` is `T&`, and it goes
+  further where they do not: `T&` with `const T&` is `const T&`, and a
+  derived with a base is the base, where the rule proposed here would copy.
+  Where the proposed resolution copies a reference and a value of one type,
+  P4270 has no `reference_or` at all and sends the caller to `value_or`.
+  What P4270 adds that the proposed resolution lacks is the lifetime half.
+  A join that is a reference is sound only when every operand contributing
+  one is an lvalue or lends
+  ([context-family-keying](#context-family-keying), same date):
+  `alt(std::move(owning), fallback)` must not be `T&`, whatever the types
+  say. Not a ruling; and whether `alt` with a bare last operand should be
+  specified as those two functions, or beside them, is a question for the
+  two papers together.
+
+---
+
+## reference-traversal-result
+
+**Question:** What does a traversal produce when the context it traverses
+into holds references?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
+`transpose(vector<optional<T&>>)` would be an `optional<vector<T&>>`, and
+there is no such type. Today neither it nor `traverse` with a function into
+`optional<T&>` is callable. The failure is soft, which is right, but the case
+is the ordinary one for a lookup that returns `optional<T&>`: look up every
+key, succeed if all are present.
+**Log:**
+- 2026-11-20 — Raised by the probes behind the plan. *Proposed resolution:*
+  the traversal collects by copy into `optional<vector<T>>`. Collecting into a
+  structure that owns its elements is the model's conversion to an owning
+  wrapper, which copies the referent and never moves from it, even from an
+  rvalue. A caller who wants the references writes the function to return
+  `optional<reference_wrapper<T>>`. Not a ruling.
+
+---
+
+## reference-error-grade
+
+**Question:** What grade does a context with a reference error alternative
+declare, and may an `error_set` have a reference member?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
+`expected<T, E&>` exists only in beman.expected, where `error()` on it yields
+`E&` at every value category. `grade_of` on it would be the singleton
+`error_set<E&>`. `error_set_of` stores a `std::tuple<std::optional<E>...>` of
+witnesses, widens by constructing one alternative from another, and is
+ordered by type name, so `E` and `E&` would be two members.
+**Log:**
+- 2026-11-20 — Raised while writing the plan; no probe yet, since the
+  instances do not exist for the type. *Proposed resolution:* a grade is a set
+  of types an operation can fail with, and `E&` fails with an `E`: the grade
+  of `expected<T, E&>` is `error_set<E>`, an `error_set` has no reference
+  members, and a mixing point copies the referent into the joined carrier.
+  The same-alternative cores still carry `E&` verbatim, as the lazy carrier
+  spelling carries any alternative. Not a ruling.
+- 2026-12-01 — Observation from the move-stealing audit (stage
+  [shallow-move](../coordination/reference-semantics-plan.md#shallow-move)).
+  The cores keep the failure they will return in a `std::optional<ERROR_TYPE>`
+  and returned it as `std::move(*failure)`. With `ERROR_TYPE = E&` that
+  optional refers to the operand's error object, an lvalue operand's
+  included, so the return was a move from the caller's error wherever the
+  result's error alternative owns: the mixing point of the proposed
+  resolution, exactly. The returns are now `*std::move(failure)`, which
+  copies there and binds where the result carries `E&`. The accumulating
+  core has a second problem the rewrite does not touch:
+  `accumulated = combine_grade_evidence(*accumulated, *this_one)` assigns a
+  temporary, which an `optional<E&>` cannot be rebound to. A reference error
+  cannot be accumulated in place; the accumulator has to own, which is the
+  proposed resolution's `error_set<E>` reached from another side. Not a
+  ruling.
+- 2026-12-01 — `error_type` is the template argument, and `value_type` is
+  not. Steve: `expected<T, E&>::error_type` being a reference sounds like
+  the problem `optional<T&>::value_type` being one would have caused, but
+  it is not. Measured in the vendored tree at `eb4a636`:
+  `expected<T&, E>::value_type` is `T`; `error_type` is `E` on every
+  specialization, so `E&` for a reference error; and the type that owns an
+  error, `error_value_type`, is private and exposition-only, used for
+  `error_or`'s result and `bad_expected_access`.
+  *Reading, mine, to be confirmed,* of why it is not the same problem. A
+  member type can answer one of two questions: what would I hold, or what
+  would I rebind with. For the side an instance is over, generic code asks
+  the first, and `value_type` answers it. The other side is carried, and
+  what carries it is the rebind: `expected<U, error_type>`, and the
+  same-error test on `and_then`. Answering the first question there would
+  make `transform` on an `expected<T, E&>` return an owning
+  `expected<U, E>`, a copy nobody asked for. So each member gives the
+  reading its side needs under the default focus
+  ([instance-focus-selection](#instance-focus-selection)), and a flipped
+  instance would want the other reading of each, which exists for neither
+  under a public name.
+  *What it means here.* This library reads `error_type` for the first
+  question in several places: the `std::optional<ERROR_TYPE>` accumulators,
+  `Joined`, the witnesses of `error_set_of`. Those are the sites the
+  entries above found, and what they want is the held type,
+  `remove_cvref_t<error_type>`, since `error_value_type` cannot be named
+  from outside. The same-alternative cores want the argument, to rebind
+  with. Both readings are needed, at different sites, and the proposed
+  resolution already divides them that way.
+  It is also what the note under
+  [context-family-keying](#context-family-keying) leans on when it says a
+  wrapper's reference argument declares that it lends that side: true only
+  because `error_type` kept the argument reading. On the value side the
+  same fact has to come from `decltype(*e)`.
+  *Reminder (Steve):* there is still no coherent account of
+  `optional<T&&>`, should it ever exist. Noted here because it would be a
+  wrapper that does not own its referent and yet reads as an rvalue, which
+  is the one thing a lending type was said to rule out.
+  *Steve, further:* it would not lend, it would give away: a pointer to an
+  expiring value, as `optional<T&>` is a non-owning ordinary pointer. If it
+  exists.
+  *Notes, mine.* That makes three kinds and not two: a wrapper owns, lends,
+  or gives. Giving differs from lending in the two places the warrant was
+  specific. Leave to move is granted, not withheld. And it is granted once,
+  so a copy of the wrapper is not as good as the original: lending can be
+  shared and giving cannot, which the language has no way to say and which
+  shows up as the question of whether such a wrapper may be copied at all.
+  The standard has two precedents for the read and they disagree.
+  `move_iterator` yields `T&&` whatever its own value category. A
+  `tuple<T&&>` yields `T&` from an lvalue tuple and `T&&` from an rvalue
+  one, as a named `T&&` is itself an lvalue.
+  Nothing here has to decide between them. The instances read the wrapper
+  whole and take what it yields
+  ([shallow-move](../coordination/reference-semantics-plan.md#shallow-move)),
+  so either read would be honoured as the wrapper defined it; and such a
+  wrapper would not declare that it lends, so no reference read from it
+  would be let out.
+
+---
+
+## library-made-context
+
+**Question:** Where the library itself has to produce an `optional` or an
+`expected` that no operand supplied, which family does it produce?
+**Status:** OPEN 2026-11-20
+**Note:** Raised by stage
+[internal-family](../coordination/reference-semantics-plan.md#internal-family).
+The direction is given: internally the library uses the beman types, so that
+it is always exercising the reference model (Steve, 2026-11-20). What is open
+is how far "internally" reaches, because several of these are signatures.
+Internal only, and uncontroversial: the accumulators in `expected.hpp`,
+`error_set.hpp` and `typeclass_tree_adapters`, the witness slots of
+`error_set_of`, `zip_list`'s length helpers. Public, and each a change a user
+can see: `first_monoid<T>::value_type` and `find_first`'s return type;
+`error_set_of::witness()`, which returns `const std::optional<E>&` and could
+return `optional<const E&>`; `fallible`, `collapse` and `recover`, which take
+and return `std::expected`; `zip_list<T>::repeated`; and the probe context in
+`traversable_impl`, `applicative<std::optional<...>>`, which decides what a
+conforming Traversable must be able to traverse into.
+**Log:**
+- 2026-11-20 — Raised by the audit behind the plan. *Proposed resolution:*
+  internal uses move without ceremony. A public signature moves when it gains
+  something from the reference model, which `witness()` and `find_first` do
+  and `fallible` does not, and each such move is listed in the plan and
+  reflected in the paper that owns the signature. Not a ruling.
+- 2026-11-20 — Measured: with no conversion between the families
+  ([context-family-keying](#context-family-keying)), a public signature that
+  moves to a beman type stops compiling at every caller that declares a
+  `std::optional` or `std::expected` to receive it, and moves back when the
+  beman type becomes the standard one. `find_first` on a `std::vector<int>`
+  is `std::optional<int>` today, and `fallible(42)` is
+  `std::expected<int, error_set<>>`.
+- 2026-11-21 — The conversion that would have softened this is ruled out
+  ([context-family-keying](#context-family-keying)), so the cost above
+  stands as measured: a caller holding a `std::optional` cannot receive a
+  beman one without writing the cases out. The same ruling says the library
+  works in terms of the beman types. Whether that reaches the signatures
+  listed in the Note, or stops at what the library does inside them, is
+  still the question here.
+
+---
+
+## instance-focus-selection
+
+**Question:** May a context with more than one parameter have instances over
+a parameter other than the default one, and how does a caller choose?
+**Status:** OPEN 2026-12-01
+**Note:** Raised by Steve, from the observation that lending is a property of
+one read ([context-family-keying](#context-family-keying), 2026-12-01), the
+way the default monad instance for `expected` looks at one side. Every
+instance here has one focus: the value of `optional` and `expected`, the
+element of `vector`. `expected` has a second parameter and nothing is an
+instance over it. There is no instance of anything for `std::pair`. The
+sender instance has one channel, because the demonstration type has only one.
+*Suggested (Steve):* a flipped set of instances for the either-shaped
+contexts and for `pair`, and something for senders that makes the channel
+the monadic operations run over choosable. The types are special enough,
+`Either` and `pair` both, that two is the most a context will want and
+generic code sees one.
+**Log:**
+- 2026-12-01 — Raised. What the library already has that bears on it, as
+  observation and not design.
+  *There is a precedent for a second instance on one carrier, and it is not a
+  wrapper type.* `accumulating_applicative<std::expected<T, E>>` is a second
+  lookup variable keyed on the same type as `applicative`, and the
+  `*_with` verbs take any object. A flipped instance in that shape is another
+  variable or another object, with no `Flip<expected<T, E>>` to convert to
+  and from, which fits the rule that operands are read in place and never
+  converted.
+  *Part of the flipped set for `expected` exists under other names.* The
+  monad over the error is `or_else` for `bind`, `transform_error` for
+  `fmap`, `unexpected` for `pure`. Its short-circuit is the value. That is
+  the disjunction: `alt(a, b)` yields the leftmost value and otherwise
+  carries every operand's evidence at the join of their grades, which is
+  the accumulating applicative over the error with the join fixed as the
+  function. So one question a flipped set raises is whether `alternative`
+  for `expected` is its own basis or the flipped instance seen from the
+  value side.
+  *Senders already have the families.* `let_value`, `let_error` and
+  `let_stopped` are three binds, and `then`, `upon_error` and `upon_stopped`
+  three maps, over three channels of one context; the third channel carries
+  no value, so its focus is the unit. A channel-indexed instance names
+  something P2300 has spelled three times. It meets
+  [sender-monad-instance](#sender-monad-instance), still open, whose
+  normalization problem is the same on every channel, and
+  [sender-error-grade](#sender-error-grade), since choosing the error
+  channel as the focus and reading it as a grade are two uses of one
+  parameter.
+  *`pair` needs the other side to be a monoid.* The applicative over one
+  member of a `pair` has to combine the other, which is the writer; the
+  monoid objects are here, and a `pair` instance would take one explicitly.
+  Flipped, it takes one for the other member.
+  *Each focus has its own lending fact,* which is where this started: the
+  flipped instance over `expected<T, E&>` reads a lent error, and the
+  default one over the same type does not read it at all.
+  Not in the scope of the reference-semantics plan, and
+  [grading-footprint](#grading-footprint) applies as it does to
+  sender-error-grade. Not a ruling.
+
+---
+
+## rebinding-reference-rules
+
+**Question:** What are the rules for a rebinding reference type, stated
+apart from any one implementation of one?
+**Status:** OPEN 2026-12-01
+**Note:** Raised by Steve. Refining these rules is, in his words, one of
+the more important things he could be doing: there is a coherent theory, he
+thinks, but it is not properly written down, and seeing it in code obscures
+the essence with the accidents surrounding it. Doing it deliberately should
+not be as hard as it is, since so many of the decisions end up having been
+made for you (meant as the benefit to an author who follows the rules; see
+the Log). He wants it pulled out of this log soon, to be discussed more
+broadly, as a pattern.
+The pieces were worked out on 2026-12-01 across the logs of two other
+questions, where they arose, and are scattered there. This entry is the
+index to them, so that pulling them out is a matter of following it. Where,
+and in what form, is Steve's to decide and is not decided here.
+- **What one is.** It binds like a reference, assigns like a pointer, and
+  refuses what would dangle. A `T&` template argument asks for that and not
+  for a `T&` inside. Against it, a literal reference, where the language
+  supplies the read and assignment assigns through. The properties the
+  beman types have are listed under "The model" in the
+  [plan](../coordination/reference-semantics-plan.md) and asserted in
+  `tests/beman/transpose/reference_model.test.cpp`.
+  ([context-family-keying](#context-family-keying), the scope entries.)
+- **Why the question arises for these types and no others.** Rebinding
+  rules out a reference inside; a pointer inside makes the read a function
+  the author wrote; an authored read has to say what the language says for
+  a member. A type with value semantics needs none of it.
+  ([context-family-keying](#context-family-keying), the scope entries.)
+- **Own, lend, give.** Three relations of a wrapper to what its read
+  produces, and what a type that lends warrants and does not.
+  ([context-family-keying](#context-family-keying).)
+- **Two facts, kept apart.** Whether the value may be moved from is read
+  off the wrapper, by reading it whole. Whether a reference may outlive the
+  wrapper cannot be observed and is declared; "not lent" never means
+  "movable". (Stage
+  [shallow-move](../coordination/reference-semantics-plan.md#shallow-move);
+  [context-family-keying](#context-family-keying), the P4270 entry.)
+- **A lender passes on only what it was granted.** Lifetime inherited and
+  not extended, constness narrowing only, and the `boost::optional<T&>`
+  defect as an escalation.
+  ([context-family-keying](#context-family-keying).)
+- **One property per type, for the main read.** Why there is nowhere to
+  hang a second, what the other side defaults to, and the two things a
+  member type can mean, what is held and what is rebound with.
+  ([context-family-keying](#context-family-keying);
+  [reference-error-grade](#reference-error-grade);
+  [instance-focus-selection](#instance-focus-selection).)
+- **The accounting.** Lippincott's tokens for value, lifetime and storage,
+  rights and immunities, and what destructive move would have changed.
+  ([context-family-keying](#context-family-keying), the last entries.)
+**Known not to be settled:**
+- A mutable lender that can be copied. It is what `optional<T&>` is, and
+  the one part of the warrant with no accounting behind it.
+- A wrapper over `T&&`, which would give and not lend, and for which the
+  standard's two precedents disagree
+  ([reference-error-grade](#reference-error-grade)).
+- Which decisions the rules make for an author and which they leave.
+  Nobody has gone through `optional<T&>` and `expected<T&, E>` sorting
+  them. The plan's
+  [model-disagreement](../coordination/reference-semantics-plan.md#model-disagreement)
+  lists where the two differ, and each difference is either a decision the
+  rules leave open or one of the two not following them.
+**Log:**
+- 2026-12-01 — Raised, with the index above. Nothing extracted yet.
+- 2026-12-01 — Correction (Steve) to how the Note was first read. "So many
+  decisions end up having been made for you" is the benefit and not the
+  complaint: the audience is the author of a new rebinding reference type,
+  who, following the rules, finds there are far fewer decisions of their
+  own left to make. What is to be written down is a Pattern, or an Idiom,
+  in the pattern-language sense.
+  *What that changes, mine.* The shape is a pattern's and the index above
+  fills it. The name is the term. The context is a type that must refer
+  and be reseated. The problem is that the read is authored, with the
+  `boost::optional<T&>` defect as what going wrong looks like. The forces
+  are owning, lending and giving, and the two facts that pull apart. The
+  solution is the rules. The consequences include the limits, that it is
+  no drop-in for a pointer. The known uses are `optional<T&>`,
+  `expected<T&, E>`, `unexpected<E&>`, and by degrees `reference_wrapper`,
+  `span` and `function_ref`; `tuple<T&>` is the neighbouring pattern it is
+  not.
+  And the test of it is the one Steve names: hand the rules to someone
+  writing such a type and count what is left for them to decide. From the
+  model as the plan lists it, the rules settle storage, what construction
+  binds to and refuses, copying, assignment, constness, the value category
+  of the read, conversion to an owner, what the value-returning observers
+  return, what comparison compares, `value_type`, and the lending
+  declaration. Left to the author, as far as can be seen from here:
+  whether there is an empty state, what the other side of the type is, and
+  whatever the unsettled item above turns out to hold. That count has not
+  been checked against a type written from the rules; it is read off two
+  that were written before them.
+- 2026-12-01 — Steve: assume for now that a difference between
+  `optional<T&>` and `expected<T&, E>` is an accident; he knows of no
+  deliberate one and has found many accidental. For the pattern that means
+  the rules leave no decision of that kind open until one is shown to, and
+  the third unsettled item above becomes a list of errors to find. The one
+  found by probe the same day is in the plan's
+  [model-disagreement](../coordination/reference-semantics-plan.md#model-disagreement).

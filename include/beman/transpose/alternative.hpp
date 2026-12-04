@@ -13,6 +13,7 @@
 #include <optional>
 #include <type_traits>
 #include <utility>
+#include <variant>
 
 namespace beman::transpose {
 
@@ -50,17 +51,37 @@ template <class... VALUES>
 using disjunction_join_t =
     join_of_arms_t<typename list_dedupe<type_list<VALUES...>>::type>;
 
+/** Whether `JOIN` can be formed. A `std::variant` has only non-array object
+ * alternatives, and instantiating one that names anything else is an error
+ * outside the immediate context, so the question has to be answered from the
+ * alternatives before the variant is asked anything. Operands that contribute
+ * references reach here: `optional<T&>` contributes `T&`, and the join of
+ * `T&` with a different type would be a variant with a reference alternative.
+ * What that join should be is
+ * docs/transpose/decisions.md#reference-disjunction-join; until it is
+ * answered, such a disjunction is a call that does not match. */
+//! \omit
+template <class JOIN>
+inline constexpr bool join_formable_v = true;
+
+//! \omit
+template <class... ALTERNATIVES>
+inline constexpr bool join_formable_v<std::variant<ALTERNATIVES...>> =
+    ((std::is_object_v<ALTERNATIVES> && !std::is_array_v<ALTERNATIVES>) && ...);
+
 /** Whether a contribution of type `REF` can be placed into `JOIN` the way
  * `into_join` places it: directly when it is the join, by its exact
- * alternative otherwise. */
+ * alternative otherwise. Formability is its own conjunct and comes first, so
+ * that an unformable join is never substituted into the rest. */
 //! \omit
 template <class JOIN, class REF>
 concept joins_into =
-    (std::same_as<std::remove_cvref_t<REF>, JOIN> &&
-     std::constructible_from<JOIN, REF>) ||
-    (!std::same_as<std::remove_cvref_t<REF>, JOIN> &&
-     std::constructible_from<
-         JOIN, std::in_place_type_t<std::remove_cvref_t<REF>>, REF>);
+    join_formable_v<JOIN> &&
+    ((std::same_as<std::remove_cvref_t<REF>, JOIN> &&
+      std::constructible_from<JOIN, REF>) ||
+     (!std::same_as<std::remove_cvref_t<REF>, JOIN> &&
+      std::constructible_from<
+          JOIN, std::in_place_type_t<std::remove_cvref_t<REF>>, REF>));
 
 /** Whether `T`, ignoring cv-qualification and reference, is a carrier this
  * library knows can fail. A value of such a carrier is never read as a bare
