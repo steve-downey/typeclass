@@ -6002,3 +6002,7 @@ and in what form, is Steve's to decide and is not decided here.
   first, built from the index above in the pattern form (name, context,
   forces, solution, consequences), then shaped into a WG21 paper. The rules
   themselves are what remains open.
+- 2026-12-06 — Started: [the pattern document](../rebinding-reference-pattern.md),
+  a first draft built from the index above. Readings still marked "to be
+  confirmed" are kept apart in its last sections and are not part of the
+  pattern until they are.
