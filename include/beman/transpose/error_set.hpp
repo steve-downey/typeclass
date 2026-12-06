@@ -1124,12 +1124,12 @@ template <class TARGET = void, class HANDLER, class COMBINE = keep_first,
         if (errors.template holds<E>()) {
             Result r = std::invoke(handler, *errors.template witness<E>());
             acc = acc.has_value()
-                      ? std::invoke(combine, std::move(*acc), std::move(r))
+                      ? std::invoke(combine, *std::move(acc), std::move(r))
                       : std::move(r);
         }
     };
     (step(std::type_identity<ERRORS>{}), ...);
-    return std::move(*acc);
+    return *std::move(acc);
 }
 
 //! \effects If `computation` holds a value, nothing; otherwise as for

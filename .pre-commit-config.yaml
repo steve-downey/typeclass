@@ -60,4 +60,4 @@ repos:
       pass_filenames: false
       files: ^(include/beman/transpose/.*\.hpp|scripts/gen-wording\.sh|papers/wording/.*)$
 
-exclude: '^(infra/|port/|papers/wg21/)'
+exclude: '^(infra/|port/|papers/wg21/|vendor/)'

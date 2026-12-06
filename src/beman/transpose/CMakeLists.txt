@@ -56,4 +56,13 @@ set_target_properties(
     PROPERTIES VERIFY_INTERFACE_HEADER_SETS ${PROJECT_IS_TOP_LEVEL}
 )
 
-beman_install_library(beman.transpose TARGETS beman.transpose)
+# beman.optional and beman.expected are the models of optional<T&> and
+# expected<T&, E> the instances are written against. Both are vendored and
+# install as their own packages; see docs/vendoring.md.
+target_link_libraries(beman.transpose INTERFACE beman::optional beman::expected)
+
+beman_install_library(
+    beman.transpose
+    TARGETS beman.transpose
+    DEPENDENCIES beman.optional beman.expected
+)
