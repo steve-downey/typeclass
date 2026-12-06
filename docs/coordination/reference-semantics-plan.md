@@ -202,6 +202,8 @@ finds nothing in `include/beman/transpose`.
 
 ### Stage 6 — [beman-instances](#beman-instances) {#beman-instances}
 
+**Unblocked 2026-12-06:** every question it needs is decided.
+
 Needs [context-family-keying](../transpose/decisions.md#context-family-keying).
 Instances of everything `optional.hpp` and `expected.hpp` register, for the
 beman families, over contexts that own their values. No behavior for
@@ -234,6 +236,8 @@ half, with `expected<T&, E>` and `expected<T, E&>` operands.
 
 ### Stage 7 — [reference-rulings](#reference-rulings) {#reference-rulings}
 
+**Unblocked 2026-12-06:** every question it needs is decided.
+
 Needs the six questions in the table above, plus
 [reference-error-grade](../transpose/decisions.md#reference-error-grade). Each
 is answered separately and lands separately: flip its block in the
@@ -261,11 +265,15 @@ three libraries.
 
 ### Stage 8 — [internal-family](#internal-family) {#internal-family}
 
+**Unblocked 2026-12-06:** every question it needs is decided.
+
 Needs [library-made-context](../transpose/decisions.md#library-made-context)
 for the public signatures; the internal uses need nothing. Every `optional`
 and `expected` the libraries make for their own purposes is the beman one.
 
 ### Stage 9 — [consumers](#consumers) {#consumers}
+
+**Unblocked 2026-12-06:** every question it needs is decided.
 
 Needs [lookup-result-reference](#lookup-result-reference) and
 [child-slot-family](#child-slot-family). fingertree and tree_algorithms take
@@ -299,7 +307,16 @@ place.
 
 **Question:** Should installing this repository install beman.optional and
 beman.expected?
-**Status:** OPEN 2026-11-20
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** An option, `BEMAN_TYPECLASS_USE_VENDORED`, default on. Off means
+`find_package(beman.optional)` and `find_package(beman.expected)`, and nothing
+installed for them; the vcpkg port and any packager set it off. Implemented
+when beman.expected has a release with the model this work needs, since until
+then there is nothing for `find_package` to find.
+**Why:** A prefix with nothing else gets a working install, and a prefix that
+has the real packages, or a port that owns them, is not collided with.
 **Note:** It does now. Each vendored project calls its own
 `beman_install_library`, so `cmake --install` writes
 `lib/cmake/beman.optional`, `lib/cmake/beman.expected` and their headers
@@ -317,13 +334,24 @@ vendored, under the upstream's own version number.
   Deferred until beman.expected has a release that has the model this branch
   needs, because until then there is nothing for `find_package` to find. Not
   a ruling.
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above.
 
 ### vendored-toolchain-floor
 
 **Question:** Which compilers must the libraries build on once their headers
 include the vendored ones, and what happens on a compiler a vendored library
 does not support?
-**Status:** OPEN 2026-11-20
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** The floor stays: GCC 14 and Clang 19, with MSVC and AppleClang
+at C++23. GCC 12 is unsupported. Clang 19's warnings at C++23 on `=
+delete("...")` in beman.expected are tolerated; the vendored targets are
+`SYSTEM`, so they are not reported against this repository's code.
+**Why:** The MSVC half of the question was answered by the pull of
+beman.expected `eb4a636`, which builds there and whose own CI now tests MSVC.
+Nothing else needed moving.
 **Note:** `beman.transpose` documents GCC 14 and Clang 19 as its floor and
 tests MSVC and AppleClang at C++23. Measured here: the vendored headers
 compile on GCC 13 to 17 and Clang 19 to 23, which covers the documented
@@ -376,12 +404,24 @@ while this repository's has two.
   includes them today, the three reference tests; it says nothing yet about
   the instances, which include neither until stage
   [beman-instances](#beman-instances).
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above.
 
 ### model-disagreement
 
 **Question:** Where beman.optional and beman.expected disagree about the
 model, which does an instance assume?
-**Status:** OPEN 2026-11-20
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** `optional`'s policy is the model. The instances assume it for
+both families and use only what the two agree on. Where beman.expected
+differs, the difference is a defect: it is listed under
+[vendored-defects](#vendored-defects), reported upstream, and fixed by a pull,
+never worked around in the instances.
+**Why:** The model's own notes hold that `optional` is the default and that
+most of the differences are not justified, and an instance written against two
+policies would be written twice.
 **Note:** The model's own notes list where the two differ: tagged
 construction of the value, binding to the contents of an owning wrapper,
 whether a dangling conversion is deleted or constrained away, the assignment
@@ -474,6 +514,9 @@ be written twice.
   copy there would be a pointer to a lent object leaving in an exception.
   The two sides separate cleanly, and the value side is the one
   `optional<T&>` is the model for.
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above. This confirms the working assumption under which the
+  2026-12-01 findings were reported as bemanproject/expected#128.
 
 ### vendored-defects
 
@@ -486,8 +529,8 @@ that fixes it lands.
 - **`expected<T&, E>` does not bind to what an lvalue `expected<T, E>`
   holds; `optional<T&>` does, from `optional<T>`** (found 2026-12-01).
   Taken to be an error under the working assumption in
-  [model-disagreement](#model-disagreement), not confirmed as one by Steve
-  for this case. Reported as
+  [model-disagreement](#model-disagreement), confirmed as one by the ruling
+  there (2026-12-06). Reported as
   [bemanproject/expected#128](https://github.com/bemanproject/expected/issues/128).
   Recorded in the vendored-difference block of
   [`reference_current_state.test.cpp`](../../tests/beman/transpose/reference_current_state.test.cpp);
@@ -513,7 +556,18 @@ that fixes it lands.
 
 **Question:** Should a lookup in a persistent structure return a reference to
 the element it found?
-**Status:** OPEN 2026-11-20
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** Yes for `at`, `search`, `min` and `max`: the lvalue overload
+returns `optional<const T&>` into the tree, and the rvalue overload returns
+`optional<T>` by value. The operations that return a tree, `view_l`, `view_r`,
+`split`, `pop_min` and `pop_max`, do not change. A change to Paper C's
+surface.
+**Why:** The point of a persistent structure is that elements are shared and
+never copied, and a reference into an lvalue tree is as stable as the tree. An
+owning wrapper propagates its value category, so a temporary tree hands out a
+copy.
 **Note:** fingertree's `at`, `search`, `min` and `max` return
 `std::optional<T>`: a copy of an element out of a structure whose point is
 that elements are shared and never copied. `optional<const T&>` is the type
@@ -546,12 +600,23 @@ surface is Paper C's.
   element out of it", and that element is a copy in a temporary: a
   reference-returning `search` cannot be the same body with a different
   return type.
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above.
 
 ### child-slot-family
 
 **Question:** What is a child slot that refers to an existing node: an
 `optional` of a pointer, or an `optional` of a reference?
-**Status:** OPEN 2026-11-20
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** Yes. `child_slot` over `A` stays as it is; the projections use a
+reference `A`, so a child of an existing tree is `optional<const
+BinaryTree<T>&>`, and `make_slot` binds for it instead of constructing.
+tree_algorithms' explicit tier may link beman.optional directly; it still may
+not depend on beman.transpose.
+**Why:** One empty state instead of two, and binding is what the model
+requires anyway, since nothing is constructed through a reference wrapper.
 **Note:** `child_slot<A>::type` is `std::optional<A>` for every complete `A`.
 The projections that walk an existing tree use `A = const BinaryTree<T>*`, so
 a child is an `optional<const BinaryTree<T>*>`: two empty states, `nullopt`
@@ -576,3 +641,5 @@ beman.transpose; taking beman.optional there means linking it directly.
   without saying so, and with a mutable one it would move a node out of the
   tree being projected. The binding path of `make_slot` takes the slot
   whole, `*std::move(slot)`, for the same reason the instances do.
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above.

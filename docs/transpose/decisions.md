@@ -372,9 +372,16 @@ ungraded one, per [error-set-identity](#error-set-identity).
 "error_set as a datum" author, or does the
 [error-set-identity](#error-set-identity) fence make it YAGNI until a
 divergence proves otherwise?
-**Status:** OPEN
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** No explicit entry: YAGNI. Reopen if a real divergence shows up.
+**Why:** The [error-set-identity](#error-set-identity) fence covers the author
+who treats an `error_set` as a datum, and nobody has met a case it does not.
 **Log:**
 - 2026-08-28 — Raised during planning; default posture is YAGNI.
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above.
 
 ---
 
@@ -425,7 +432,16 @@ object itself — precisely what the NTTP-object design exists to prevent.
 **Question:** Where does the Boolean semilattice model ({⊥,⊤}, the "may-fail
 bit") live long-term — test-only leak detector, or shipped as `optional`'s
 official grade registration?
-**Status:** OPEN
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** Test-only. `std::optional` is not registered as the Boolean
+model's graded carrier, and `grade.test.cpp`'s
+`is_ungraded<std::optional<int>>` stands. `optional` and `expected` are
+related by [licensed-context-crossings](#licensed-context-crossings), without
+a shared lattice. The paper's rationale may still describe the model.
+**Why:** Registering it is a public-surface change that the crossing rule
+makes unnecessary.
 **Log:**
 - 2026-08-28 — Raised during planning. Note: shipping it quietly unifies
   optional and expected under one framework and likely belongs in the paper's
@@ -452,6 +468,8 @@ official grade registration?
   here is narrower than before: whether `std::optional` is registered as the
   Boolean model's carrier at all, which is a public-surface decision and not
   needed for the crossing rule to apply to it.
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above.
 
 ---
 
@@ -3313,7 +3331,16 @@ opt-in execution targets link `Threads::Threads` explicitly.
 **Question:** Which compilers must the execution-dependent build work under,
 given that the dependency's supported set and this repository's verified set
 barely overlap?
-**Status:** OPEN 2026-09-13
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** The execution-dependent build tracks the intersection of
+beman.execution's supported compilers and this repository's, and must also
+build on GCC 16: a failure on GCC 16 is a problem to fix, here or upstream,
+not a target to skip. Outside that set the execution-dependent targets are
+skipped, visibly in the CMake output, and the rest of the build runs.
+**Why:** GCC 16 is where this repository is verified; Steve: "if 16 is a
+problem, we have a problem."
 **Note:** Raised by stage
 [execution-baseline](transpose-execution-plan.md#execution-baseline) as a
 question no slug covered. This repository's log records verification on GCC
@@ -3337,6 +3364,10 @@ What would answer this: a decision on whether the execution-dependent build
 tracks the dependency's matrix, this repository's, or the intersection, and
 whether a compiler outside it is a build failure or a silently skipped
 target.
+**Log:**
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above. Direction from the same answer, not yet a ruling: start
+  looking at GCC 17 (trunk), and add Clang 23 and Clang 24 (trunk) to CI.
 
 ---
 
@@ -3354,6 +3385,11 @@ subsumption would be the signature-widening senders already do. Recording
 because it is a paper-worthy observation and because it is a temptation:
 not in scope for the execution plan; [grading-footprint](#grading-footprint)
 applies.
+**Log:**
+- 2026-12-06 — Kept open and deferred (Steve), with
+  [sender-monad-instance](#sender-monad-instance): reading the error channel
+  as a grade is the same choice of focus as
+  [instance-focus-selection](#instance-focus-selection).
 
 ---
 
@@ -3369,6 +3405,9 @@ a normalization problem for senders, not a trait fix. Revisit after
 - 2026-12-01 — [instance-focus-selection](#instance-focus-selection) asks
   whether the channel is choosable: `let_error` and `let_stopped` are the
   same question on the other two channels.
+- 2026-12-06 — Kept open and deferred (Steve). When flipped instances
+  ([instance-focus-selection](#instance-focus-selection)) are taken up, the
+  channel a sender's monadic operations run over is part of that work.
 
 ---
 
@@ -3381,6 +3420,9 @@ a normalization problem for senders, not a trait fix. Revisit after
 allocation at all is needed. Worth doing for the contrast (static shape →
 zero allocations; runtime shape → one), possibly as `collect` on
 `array<S, N>` rather than `vector<S>`. Not required by the plan.
+**Log:**
+- 2026-12-06 — Kept open and deferred (Steve), with the other sender
+  questions, under [instance-focus-selection](#instance-focus-selection).
 
 ---
 
@@ -3428,6 +3470,8 @@ functor-shaped types reporting either way.
 - 2026-09-13 — Recorded from issue #34. Upstream provenance: OBS-2 in
   specgen's `foundation/DIVERGENCES.md`, and decision D16 in its refactoring
   plan. No change to this library follows from it.
+- 2026-12-06 — Kept open (Steve): gather data. A consumer with ten or more
+  functor-shaped types reporting either way is what would move it.
 
 ---
 
@@ -4872,7 +4916,41 @@ definitions. The standard has one order, so the paper is unaffected.
 of the same shape -- `std::optional` and `beman::optional::optional`,
 `std::expected` and `beman::expected::expected` -- and what happens when an
 operation is handed operands from both?
-**Status:** OPEN 2026-11-20
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** An extension point, not a family parameter. Each wrapper family
+is adapted by a typeclass object keyed on the wrapper, in the library's lookup
+pattern, that says how to read one (`has_value`, the value, and for an
+expected-like the error) and how to make one. The library supplies the
+adaptations for `std` and beman, and a ready-made one for any wrapper with
+`std`'s interface; the programmer supplies one for any other wrapper. Operands
+are read in place through their adaptation and never converted. *Result
+family:* when every operand is of one family, the result is of that family,
+made by its adaptation; when the operands are of more than one family, the
+result is the library's own, beman. *Making* is part of the adaptation: where
+an adaptation cannot make the result, an allocator-aware wrapper with no
+allocator story above all, the result is the library's own family, and the
+library never guesses a construction. Where a ruling calls for a reference
+context and the family has none, as `std::expected<T&, E>` does not exist, the
+result is the library's own family. *Lending:* an instance has one focus, the
+parameter it is an instance over, and only that read is handed to a callable
+or let out as a reference; the other side is carried whole or copied into an
+owning join. Each adaptation carries one lending fact, for its focus,
+defaulting to "owns". The fact mirrors P4270's `enable_borrowed_nullable`,
+taking its value where that variable is available, and neither depends on it
+nor declares an unrelated one. For a wrapper the library can name, a reference
+`error_type`, as in `expected<T, E&>`, also declares that the error side
+lends.
+**Why:** It meets the 2026-11-21 ruling, that there are no conversions between
+the families and that a wrapper the library has never heard of comes in by an
+adaptation: `std` and beman are the first two of an open set, and the
+extension point is the same thing a third family writes. Answering a mixed
+call in the library's own family makes the result independent of operand
+order, and falling back to it where a family cannot make the result removes
+the one place the library would have to guess. Mirroring P4270's variable
+keeps one lending mechanism in the standard library without making P3200
+depend on P4270.
 **Note:** Raised by stage
 [beman-instances](../coordination/reference-semantics-plan.md#beman-instances).
 The instances are keyed on the std templates by pattern, and so is everything
@@ -5194,6 +5272,14 @@ mixing point, where `rebind_grade` today makes a `std::expected`.
   every rebinding reference is on that side. Beyond that, a move on one
   path and not another needs the source's liveness tracked, and a move
   from one member or element leaves a whole that is partly destroyed.
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above. The two readings marked "to be confirmed" are confirmed: who
+  supplies an adaptation (2026-11-21), and one focus per instance
+  (2026-12-01), with the addition that a reference `error_type` declares a
+  lent error side for the wrappers the library can name. The three questions
+  "still open under it" are answered in the Decision: the family of an
+  all-foreign call, construction the library does not understand, and a family
+  with no reference context.
 
 ---
 
@@ -5201,7 +5287,22 @@ mixing point, where `rebind_grade` today makes a `std::expected`.
 
 **Question:** What does an instance hand a callable for an operand that holds
 a reference: the referent as the wrapper yields it, or a `const` view of it?
-**Status:** OPEN 2026-11-20
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** A callable receives what the wrapper yields: for an operand over
+`T&`, `T&`, in every value category and from every operation. The rule of
+[operand-value-category](#operand-value-category) is kept for operands that
+own their value, and restated as what it was for: an owning operand presents
+its value `const` unless the operand is an rvalue. Whether an operand owns its
+value is read from the wrapper, not from a list of types: it does when
+`*std::as_const(operand)` and `*operand` differ in type, or
+`*std::move(operand)` is an rvalue. No operation hands a reference operand's
+referent on as an rvalue.
+**Why:** The model's `const` is shallow, and deep `const` is spelled
+`optional<const T&>`. The rule protected the caller's owned value, which a
+reference operand does not hold, and applying it there gave three answers for
+one referent.
 **Note:** Raised by stage
 [reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
 [operand-value-category](#operand-value-category) decided that an lvalue
@@ -5245,6 +5346,8 @@ category arriving through `decltype(*std::declval<OPERAND>())`. The third is
   std::optional<int&>` with a callable taking `int&` compiles and writes
   through; that is the model's shallow `const` and not this library's to
   change.
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above.
 
 ---
 
@@ -5252,7 +5355,21 @@ category arriving through `decltype(*std::declval<OPERAND>())`. The third is
 
 **Question:** When a callable returns an lvalue reference, is the result a
 context over the value or over the reference?
-**Status:** OPEN 2026-11-20
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** `invoke`, `fmap` and `pure` decay what the callable returns, as
+now, and the paper says that `invoke` is not `transform`: it produces values.
+A reference result is available only where the caller names a reference
+context as the target. A caller who wants a reference otherwise returns
+`reference_wrapper` or uses the member `transform`. `sequence` and `array`
+decay whatever the context, and `eliminate`'s join of arms decays with the
+rest.
+**Why:** It keeps every instance uniform and every golden as it is, and
+changes no deduced type for code that compiles today, which
+[grading-footprint](#grading-footprint) treats as the thing never to do. The
+three costs measured on 2026-11-20 are real, and are stated in the paper
+rather than paid for in the type.
 **Note:** Raised by stage
 [reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
 Every instance decays: `invoke`, `fmap` and `pure` build
@@ -5328,13 +5445,25 @@ not exist, so `sequence` and `array` have to decay whatever is decided here.
   separately, and it is evidence for it: the decay stays the default for
   `invoke` and `fmap`, and a reference result is a second, named, mandated
   form. Not a ruling.
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above.
 
 ---
 
 ## reference-context-pure
 
 **Question:** What does `pure` yield on the object over a reference context?
-**Status:** OPEN 2026-11-20
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** `pure` always yields an owning context, by copy, and the paper
+says so: `pure` makes a value, and a reference context is entered by
+constructing one. The round trip the framework relies on is stated between the
+reference context and its owning counterpart.
+**Why:** Nothing constructs a value through a reference wrapper,
+`make_optional` rejects reference types, and binding `pure`'s argument would
+dangle for every rvalue. It follows the decay ruled in
+[reference-result-wrapping](#reference-result-wrapping).
 **Note:** Raised by stage
 [reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
 `applicative<optional<T&>>.pure(lvalue)` yields `optional<T>`: not the
@@ -5354,6 +5483,8 @@ argument would dangle for every rvalue.
   reference context and its owning counterpart, which is the model's
   conversion to an owning wrapper. Depends on
   [reference-result-wrapping](#reference-result-wrapping). Not a ruling.
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above.
 
 ---
 
@@ -5361,7 +5492,14 @@ argument would dangle for every rvalue.
 
 **Question:** What is the element type of a context that holds a reference,
 and where is it read from?
-**Status:** OPEN 2026-11-20
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** The element of a context that holds a reference is `value_type`,
+`T`, read from the member. `carrier_value` is changed to give the same answer.
+**Why:** After the pull of beman.expected `eb4a636`, `value_type` is `T` in
+both families and can be trusted, so there is one reading, and the conformance
+probes ask about an object type.
 **Note:** Raised by stage
 [reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
 `applicative_value` reads `value_type`, which in the model is `T` for a
@@ -5410,6 +5548,8 @@ pattern, and gives the template argument, which for a reference context is
   `reference_model.test.cpp` asserts the member for both libraries. The
   question is now only the one the revised resolution names: `value_type`
   and `carrier_value` disagree for a reference context.
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above.
 
 ---
 
@@ -5417,7 +5557,24 @@ pattern, and gives the template argument, which for a reference context is
 
 **Question:** What is the join of a disjunction whose operands contribute
 references?
-**Status:** OPEN 2026-11-20
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** Follow P4270's `reference_or`. Where operands contribute
+references, the join is `common_reference_t` of what they contribute, when
+that is a reference: `T&` with `T&` is `T&`, `T&` with `const T&` is `const
+T&`, and a derived with a base is the base. A reference join also needs the
+lifetime rule: every operand that contributes a reference is an lvalue or
+lends, so `alt(std::move(owning), fallback)` is never `T&`. *Mine, from "when
+that is a reference":* where the common reference is not a reference, or the
+lifetime rule fails, the value rule of
+[alternative-disjunction-semantics](#alternative-disjunction-semantics)
+applies to the decayed types.
+**Why:** One answer for the same operation in both papers. It agrees with the
+earlier proposal where the references agree, goes further where they differ
+only in `const` or by derivation, and brings the lifetime half that proposal
+lacked. Whether `alt` with a bare last operand is specified as P4270's two
+functions, or beside them, is still a question for the two papers together.
 **Note:** Raised by stage
 [reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
 [alternative-disjunction-semantics](#alternative-disjunction-semantics)
@@ -5467,6 +5624,8 @@ call that cannot be made has to be a call that does not match.
   say. Not a ruling; and whether `alt` with a bare last operand should be
   specified as those two functions, or beside them, is a question for the
   two papers together.
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above.
 
 ---
 
@@ -5474,7 +5633,17 @@ call that cannot be made has to be a call that does not match.
 
 **Question:** What does a traversal produce when the context it traverses
 into holds references?
-**Status:** OPEN 2026-11-20
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** A traversal into a context that holds references collects by
+copy into an owning structure: `transpose(vector<optional<T&>>)` is
+`optional<vector<T>>`. It copies the referent and never moves from it, even
+from an rvalue. A caller who wants the references writes the function to
+return `optional<reference_wrapper<T>>`.
+**Why:** Collecting into a structure that owns its elements is the model's
+conversion to an owning wrapper, and the ordinary case, a lookup of every key,
+becomes callable.
 **Note:** Raised by stage
 [reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
 `transpose(vector<optional<T&>>)` would be an `optional<vector<T&>>`, and
@@ -5489,6 +5658,8 @@ key, succeed if all are present.
   wrapper, which copies the referent and never moves from it, even from an
   rvalue. A caller who wants the references writes the function to return
   `optional<reference_wrapper<T>>`. Not a ruling.
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above.
 
 ---
 
@@ -5496,7 +5667,16 @@ key, succeed if all are present.
 
 **Question:** What grade does a context with a reference error alternative
 declare, and may an `error_set` have a reference member?
-**Status:** OPEN 2026-11-20
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** The grade of `expected<T, E&>` is `error_set<E>`. An `error_set`
+has no reference members, and a mixing point copies the referent into the
+joined carrier. The same-alternative cores still carry `E&` verbatim.
+**Why:** A grade is the set of types an operation can fail with, and `E&`
+fails with an `E`. The 2026-12-01 audit reached the same place from the other
+side: a reference error cannot be accumulated in place, so the accumulator has
+to own.
 **Note:** Raised by stage
 [reference-rulings](../coordination/reference-semantics-plan.md#reference-rulings).
 `expected<T, E&>` exists only in beman.expected, where `error()` on it yields
@@ -5583,6 +5763,8 @@ ordered by type name, so `E` and `E&` would be two members.
   so either read would be honoured as the wrapper defined it; and such a
   wrapper would not declare that it lends, so no reference read from it
   would be let out.
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above.
 
 ---
 
@@ -5590,7 +5772,19 @@ ordered by type name, so `E` and `E&` would be two members.
 
 **Question:** Where the library itself has to produce an `optional` or an
 `expected` that no operand supplied, which family does it produce?
-**Status:** OPEN 2026-11-20
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** Internal uses take the beman types without ceremony. A public
+signature moves to a beman type only when it gains something from the
+reference model: `error_set_of::witness()` and `find_first` do, and
+`fallible`, `collapse` and `recover` do not and stay on `std::expected`. Each
+such move is listed in the plan and reflected in the paper that owns the
+signature.
+**Why:** With no conversion between the families, a public signature that
+moves breaks every caller that declares a `std` type to receive it, as
+measured on 2026-11-20. That cost is paid only where the reference model buys
+something for the caller.
 **Note:** Raised by stage
 [internal-family](../coordination/reference-semantics-plan.md#internal-family).
 The direction is given: internally the library uses the beman types, so that
@@ -5625,6 +5819,8 @@ conforming Traversable must be able to traverse into.
   works in terms of the beman types. Whether that reaches the signatures
   listed in the Note, or stops at what the library does inside them, is
   still the question here.
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above.
 
 ---
 
@@ -5632,7 +5828,20 @@ conforming Traversable must be able to traverse into.
 
 **Question:** May a context with more than one parameter have instances over
 a parameter other than the default one, and how does a caller choose?
-**Status:** OPEN 2026-12-01
+**Status:** DECIDED 2026-12-06
+**Decided by:** Steve Downey, 2026-12-06, in an interview over the open
+questions.
+**Decision:** Yes. A context with more than one parameter may have instances
+over a parameter other than the default one. A flipped instance is a separate
+lookup variable or object keyed on the same type, as
+`accumulating_applicative` is, and a caller chooses it by naming it, as the
+`*_with` verbs take any object. There is no `Flip<>` wrapper, so operands are
+still read in place. Each focus has its own adaptation and its own lending
+fact. Not scheduled: it is outside the reference-semantics plan, and
+[grading-footprint](#grading-footprint) applies.
+**Why:** The precedent exists and fits the rule that operands are never
+converted. It also gives the sender questions a home: the channel a sender's
+monadic operations run over is a choice of focus.
 **Note:** Raised by Steve, from the observation that lending is a property of
 one read ([context-family-keying](#context-family-keying), 2026-12-01), the
 way the default monad instance for `expected` looks at one side. Every
@@ -5684,6 +5893,8 @@ generic code sees one.
   Not in the scope of the reference-semantics plan, and
   [grading-footprint](#grading-footprint) applies as it does to
   sender-error-grade. Not a ruling.
+- 2026-12-06 — Ruling (Steve), in an interview over the open questions: see
+  Decision above.
 
 ---
 
@@ -5787,3 +5998,7 @@ and in what form, is Steve's to decide and is not decided here.
   the third unsettled item above becomes a list of errors to find. The one
   found by probe the same day is in the plan's
   [model-disagreement](../coordination/reference-semantics-plan.md#model-disagreement).
+- 2026-12-06 — Venue (Steve): a standalone pattern document in this repository
+  first, built from the index above in the pattern form (name, context,
+  forces, solution, consequences), then shaped into a WG21 paper. The rules
+  themselves are what remains open.
