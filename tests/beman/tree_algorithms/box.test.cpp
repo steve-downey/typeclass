@@ -50,7 +50,7 @@ struct Chain {
 
 // Replacing a node by its successor assigns from inside what the Box holds.
 constexpr auto box_assign_from_inside(bool by_move) -> int {
-    Chain chain{1, make_box<Chain>(2, make_box<Chain>(3))};
+    Chain chain{1, make_box<Chain>(2, make_box<Chain>(3, Box<Chain>{}))};
     if (by_move)
         chain = std::move(*chain.next);
     else
