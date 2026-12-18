@@ -127,9 +127,9 @@ requires (<a class="el" href="namespacebeman_1_1transpose.html#ade3631f268202950
 <tr class="separator:a16d22845e0fea5e127dc2589a3a73792"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a70db509063cc7476303d62d1017e3b8f"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classbeman_1_1transpose_1_1ordered__by__type__name_1_1error__set__of.html#a70db509063cc7476303d62d1017e3b8f">witness_count</a> () const noexcept -&gt; std::size_t</td></tr>
 <tr class="separator:a70db509063cc7476303d62d1017e3b8f"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aeec9fa28c7ebf2f67abecd0a8e3ee688"><td class="memTemplParams" colspan="2">template&lt;class HANDLER &gt; </td></tr>
-<tr class="memitem:aeec9fa28c7ebf2f67abecd0a8e3ee688"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="classbeman_1_1transpose_1_1ordered__by__type__name_1_1error__set__of.html#aeec9fa28c7ebf2f67abecd0a8e3ee688">visit</a> (HANDLER &amp;&amp;handler) const noexcept(<a class="el" href="namespacebeman_1_1transpose.html#ae463752a1cbc0a8ac67962a6165c94ee">error_set_nothrow_copy_v</a>&lt; ERRORS... &gt; &amp;&amp;<a class="el" href="namespacebeman_1_1transpose.html#a332895d834b75315e890a1b40d36bf6c">error_set_nothrow_invocable_v</a>&lt; HANDLER, ERRORS... &gt;) -&gt; decltype(auto)</td></tr>
-<tr class="separator:aeec9fa28c7ebf2f67abecd0a8e3ee688"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a569e81a1e7ef0d5ee2c6231f3056b6e3"><td class="memTemplParams" colspan="2">template&lt;class HANDLER &gt; </td></tr>
+<tr class="memitem:a569e81a1e7ef0d5ee2c6231f3056b6e3"><td class="memTemplItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="classbeman_1_1transpose_1_1ordered__by__type__name_1_1error__set__of.html#a569e81a1e7ef0d5ee2c6231f3056b6e3">visit</a> (HANDLER &amp;&amp;handler) const noexcept(<a class="el" href="namespacebeman_1_1transpose.html#ae463752a1cbc0a8ac67962a6165c94ee">error_set_nothrow_copy_v</a>&lt; ERRORS... &gt; &amp;&amp;<a class="el" href="namespacebeman_1_1transpose.html#a332895d834b75315e890a1b40d36bf6c">error_set_nothrow_invocable_v</a>&lt; HANDLER, ERRORS... &gt; &amp;&amp;<a class="el" href="namespacebeman_1_1transpose.html#ab0de43cb36b59f0d2e3373af5aa5d3af">error_set_nothrow_decay_v</a>&lt; HANDLER, ERRORS... &gt;) -&gt; auto</td></tr>
+<tr class="separator:a569e81a1e7ef0d5ee2c6231f3056b6e3"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a023906253baa2e10a793f3dc685e0563"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classbeman_1_1transpose_1_1ordered__by__type__name_1_1error__set__of.html#a023906253baa2e10a793f3dc685e0563">combined_with</a> (const <a class="el" href="classbeman_1_1transpose_1_1ordered__by__type__name_1_1error__set__of.html">error_set_of</a> &amp;other) const noexcept(<a class="el" href="namespacebeman_1_1transpose.html#ae463752a1cbc0a8ac67962a6165c94ee">error_set_nothrow_copy_v</a>&lt; ERRORS... &gt;) -&gt; <a class="el" href="classbeman_1_1transpose_1_1ordered__by__type__name_1_1error__set__of.html">error_set_of</a></td></tr>
 <tr class="separator:a023906253baa2e10a793f3dc685e0563"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
@@ -325,8 +325,8 @@ template&lt;class... ERRORS&gt; </div>
 
 </div>
 </div>
-<a id="aeec9fa28c7ebf2f67abecd0a8e3ee688" name="aeec9fa28c7ebf2f67abecd0a8e3ee688"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aeec9fa28c7ebf2f67abecd0a8e3ee688">&#9670;&#160;</a></span>visit()</h2>
+<a id="a569e81a1e7ef0d5ee2c6231f3056b6e3" name="a569e81a1e7ef0d5ee2c6231f3056b6e3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a569e81a1e7ef0d5ee2c6231f3056b6e3">&#9670;&#160;</a></span>visit()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -343,7 +343,7 @@ template&lt;class HANDLER &gt; </div>
           <td>(</td>
           <td class="paramtype">HANDLER &amp;&amp;&#160;</td>
           <td class="paramname"><em>handler</em></td><td>)</td>
-          <td> const -&gt; decltype(auto)</td>
+          <td> const -&gt; auto</td>
         </tr>
       </table>
   </td>
