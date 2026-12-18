@@ -114,10 +114,12 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a4f11dc718b8dcc2cab9c3ba3674517ea"><td class="memItemLeft" align="right" valign="top">constexpr&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structbeman_1_1tree__algorithms_1_1Box.html#a4f11dc718b8dcc2cab9c3ba3674517ea">Box</a> (const <a class="el" href="structbeman_1_1tree__algorithms_1_1Box.html">Box</a> &amp;other)</td></tr>
 <tr class="separator:a4f11dc718b8dcc2cab9c3ba3674517ea"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a20bfe747b7b083b7555849eb81eea4b6"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structbeman_1_1tree__algorithms_1_1Box.html#a20bfe747b7b083b7555849eb81eea4b6">operator=</a> (const <a class="el" href="structbeman_1_1tree__algorithms_1_1Box.html">Box</a> &amp;other) -&gt; <a class="el" href="structbeman_1_1tree__algorithms_1_1Box.html">Box</a> &amp;</td></tr>
+<tr class="memdesc:a20bfe747b7b083b7555849eb81eea4b6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copies before it deletes: <code>other</code> may be inside what this <a class="el" href="structbeman_1_1tree__algorithms_1_1Box.html" title="Constexpr-capable owning pointer with deep-copy value semantics.">Box</a> holds, and a throwing copy then leaves this <a class="el" href="structbeman_1_1tree__algorithms_1_1Box.html" title="Constexpr-capable owning pointer with deep-copy value semantics.">Box</a> as it was.  <br /></td></tr>
 <tr class="separator:a20bfe747b7b083b7555849eb81eea4b6"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a61f5e445255770cb3a7fa2227a2d2d0d"><td class="memItemLeft" align="right" valign="top">constexpr&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structbeman_1_1tree__algorithms_1_1Box.html#a61f5e445255770cb3a7fa2227a2d2d0d">Box</a> (<a class="el" href="structbeman_1_1tree__algorithms_1_1Box.html">Box</a> &amp;&amp;other) noexcept</td></tr>
 <tr class="separator:a61f5e445255770cb3a7fa2227a2d2d0d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae453bfdc81c023c6db921073fc800b07"><td class="memItemLeft" align="right" valign="top">constexpr auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structbeman_1_1tree__algorithms_1_1Box.html#ae453bfdc81c023c6db921073fc800b07">operator=</a> (<a class="el" href="structbeman_1_1tree__algorithms_1_1Box.html">Box</a> &amp;&amp;other) noexcept -&gt; <a class="el" href="structbeman_1_1tree__algorithms_1_1Box.html">Box</a> &amp;</td></tr>
+<tr class="memdesc:ae453bfdc81c023c6db921073fc800b07"><td class="mdescLeft">&#160;</td><td class="mdescRight">Takes <code>other</code>'s pointer before it deletes, as <code>std::unique_ptr::reset</code> does: <code>other</code> may be inside what this <a class="el" href="structbeman_1_1tree__algorithms_1_1Box.html" title="Constexpr-capable owning pointer with deep-copy value semantics.">Box</a> holds.  <br /></td></tr>
 <tr class="separator:ae453bfdc81c023c6db921073fc800b07"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a360643222fd7a552daa284b2ec42f076"><td class="memItemLeft" align="right" valign="top">constexpr&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structbeman_1_1tree__algorithms_1_1Box.html#a360643222fd7a552daa284b2ec42f076">~Box</a> ()</td></tr>
 <tr class="separator:a360643222fd7a552daa284b2ec42f076"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -316,6 +318,8 @@ template&lt;typename A &gt; </div>
 </table>
 </div><div class="memdoc">
 
+<p>Copies before it deletes: <code>other</code> may be inside what this <a class="el" href="structbeman_1_1tree__algorithms_1_1Box.html" title="Constexpr-capable owning pointer with deep-copy value semantics.">Box</a> holds, and a throwing copy then leaves this <a class="el" href="structbeman_1_1tree__algorithms_1_1Box.html" title="Constexpr-capable owning pointer with deep-copy value semantics.">Box</a> as it was. </p>
+
 </div>
 </div>
 <a id="ae453bfdc81c023c6db921073fc800b07" name="ae453bfdc81c023c6db921073fc800b07"></a>
@@ -343,6 +347,8 @@ template&lt;typename A &gt; </div>
   </tr>
 </table>
 </div><div class="memdoc">
+
+<p>Takes <code>other</code>'s pointer before it deletes, as <code>std::unique_ptr::reset</code> does: <code>other</code> may be inside what this <a class="el" href="structbeman_1_1tree__algorithms_1_1Box.html" title="Constexpr-capable owning pointer with deep-copy value semantics.">Box</a> holds. </p>
 
 </div>
 </div>
