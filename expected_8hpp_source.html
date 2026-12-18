@@ -999,7 +999,7 @@ $(document).ready(function(){initNavTree('expected_8hpp_source.html',''); initRe
 <div class="line"><a id="l01191" name="l01191"></a><span class="lineno"> 1191</span>            }</div>
 <div class="line"><a id="l01192" name="l01192"></a><span class="lineno"> 1192</span>        }</div>
 <div class="line"><a id="l01193" name="l01193"></a><span class="lineno"> 1193</span>        <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (<span class="keyword">sizeof</span>...(REST) == 0) {</div>
-<div class="line"><a id="l01194" name="l01194"></a><span class="lineno"> 1194</span>            <span class="keywordflow">return</span> RESULT{std::unexpect, std::move(*evidence)};</div>
+<div class="line"><a id="l01194" name="l01194"></a><span class="lineno"> 1194</span>            <span class="keywordflow">return</span> RESULT{std::unexpect, *std::move(evidence)};</div>
 <div class="line"><a id="l01195" name="l01195"></a><span class="lineno"> 1195</span>        } <span class="keywordflow">else</span> {</div>
 <div class="line"><a id="l01196" name="l01196"></a><span class="lineno"> 1196</span>            <span class="keywordflow">return</span> expected_alt_select&lt;RESULT, JOIN&gt;(</div>
 <div class="line"><a id="l01197" name="l01197"></a><span class="lineno"> 1197</span>                evidence, std::forward&lt;REST&gt;(rest)...);</div>
@@ -1111,7 +1111,7 @@ $(document).ready(function(){initNavTree('expected_8hpp_source.html',''); initRe
 <div class="line"><a id="l01333" name="l01333"></a><span class="lineno"> 1333</span>    (record_first_failure(operands), ...);</div>
 <div class="line"><a id="l01334" name="l01334"></a><span class="lineno"> 1334</span> </div>
 <div class="line"><a id="l01335" name="l01335"></a><span class="lineno"> 1335</span>    <span class="keywordflow">if</span> (failure.has_value()) {</div>
-<div class="line"><a id="l01336" name="l01336"></a><span class="lineno"> 1336</span>        <span class="keywordflow">return</span> Returned{std::unexpect, std::move(*failure)};</div>
+<div class="line"><a id="l01336" name="l01336"></a><span class="lineno"> 1336</span>        <span class="keywordflow">return</span> Returned{std::unexpect, *std::move(failure)};</div>
 <div class="line"><a id="l01337" name="l01337"></a><span class="lineno"> 1337</span>    }</div>
 <div class="line"><a id="l01338" name="l01338"></a><span class="lineno"> 1338</span>    <span class="keywordflow">return</span> detail::invoke_into_expected&lt;Returned&gt;(</div>
 <div class="line"><a id="l01339" name="l01339"></a><span class="lineno"> 1339</span>        function, detail::expected_forward_contained(</div>
@@ -1166,7 +1166,7 @@ $(document).ready(function(){initNavTree('expected_8hpp_source.html',''); initRe
 <div class="line"><a id="l01399" name="l01399"></a><span class="lineno"> 1399</span>    (record_first_failure(operands), ...);</div>
 <div class="line"><a id="l01400" name="l01400"></a><span class="lineno"> 1400</span> </div>
 <div class="line"><a id="l01401" name="l01401"></a><span class="lineno"> 1401</span>    <span class="keywordflow">if</span> (failure.has_value()) {</div>
-<div class="line"><a id="l01402" name="l01402"></a><span class="lineno"> 1402</span>        <span class="keywordflow">return</span> Returned{std::unexpect, std::move(*failure)};</div>
+<div class="line"><a id="l01402" name="l01402"></a><span class="lineno"> 1402</span>        <span class="keywordflow">return</span> Returned{std::unexpect, *std::move(failure)};</div>
 <div class="line"><a id="l01403" name="l01403"></a><span class="lineno"> 1403</span>    }</div>
 <div class="line"><a id="l01404" name="l01404"></a><span class="lineno"> 1404</span>    <span class="keywordflow">return</span> detail::invoke_into_expected&lt;Returned&gt;(</div>
 <div class="line"><a id="l01405" name="l01405"></a><span class="lineno"> 1405</span>        function, detail::operand_value(operands)...);</div>
@@ -1239,7 +1239,7 @@ $(document).ready(function(){initNavTree('expected_8hpp_source.html',''); initRe
 <div class="line"><a id="l01489" name="l01489"></a><span class="lineno"> 1489</span>    (record_first_failure(operands), ...);</div>
 <div class="line"><a id="l01490" name="l01490"></a><span class="lineno"> 1490</span> </div>
 <div class="line"><a id="l01491" name="l01491"></a><span class="lineno"> 1491</span>    <span class="keywordflow">if</span> (failure.has_value()) {</div>
-<div class="line"><a id="l01492" name="l01492"></a><span class="lineno"> 1492</span>        <span class="keywordflow">return</span> Returned{std::unexpect, std::move(*failure)};</div>
+<div class="line"><a id="l01492" name="l01492"></a><span class="lineno"> 1492</span>        <span class="keywordflow">return</span> Returned{std::unexpect, *std::move(failure)};</div>
 <div class="line"><a id="l01493" name="l01493"></a><span class="lineno"> 1493</span>    }</div>
 <div class="line"><a id="l01494" name="l01494"></a><span class="lineno"> 1494</span>    <span class="keywordflow">return</span> detail::invoke_into_expected&lt;Returned&gt;(</div>
 <div class="line"><a id="l01495" name="l01495"></a><span class="lineno"> 1495</span>        function, detail::operand_value(operands)...);</div>
@@ -1311,7 +1311,7 @@ $(document).ready(function(){initNavTree('expected_8hpp_source.html',''); initRe
 <div class="line"><a id="l01573" name="l01573"></a><span class="lineno"> 1573</span>        detail::accumulate_failures&lt;ERROR_TYPE&gt;(extract_failure, operands...);</div>
 <div class="line"><a id="l01574" name="l01574"></a><span class="lineno"> 1574</span> </div>
 <div class="line"><a id="l01575" name="l01575"></a><span class="lineno"> 1575</span>    <span class="keywordflow">if</span> (accumulated.has_value()) {</div>
-<div class="line"><a id="l01576" name="l01576"></a><span class="lineno"> 1576</span>        <span class="keywordflow">return</span> Returned{std::unexpect, std::move(*accumulated)};</div>
+<div class="line"><a id="l01576" name="l01576"></a><span class="lineno"> 1576</span>        <span class="keywordflow">return</span> Returned{std::unexpect, *std::move(accumulated)};</div>
 <div class="line"><a id="l01577" name="l01577"></a><span class="lineno"> 1577</span>    }</div>
 <div class="line"><a id="l01578" name="l01578"></a><span class="lineno"> 1578</span>    <span class="keywordflow">return</span> detail::invoke_into_expected&lt;Returned&gt;(</div>
 <div class="line"><a id="l01579" name="l01579"></a><span class="lineno"> 1579</span>        function, detail::expected_forward_contained(</div>
@@ -1369,7 +1369,7 @@ $(document).ready(function(){initNavTree('expected_8hpp_source.html',''); initRe
 <div class="line"><a id="l01640" name="l01640"></a><span class="lineno"> 1640</span>        detail::accumulate_failures&lt;ERROR_TYPE&gt;(extract_failure, operands...);</div>
 <div class="line"><a id="l01641" name="l01641"></a><span class="lineno"> 1641</span> </div>
 <div class="line"><a id="l01642" name="l01642"></a><span class="lineno"> 1642</span>    <span class="keywordflow">if</span> (accumulated.has_value()) {</div>
-<div class="line"><a id="l01643" name="l01643"></a><span class="lineno"> 1643</span>        <span class="keywordflow">return</span> Returned{std::unexpect, std::move(*accumulated)};</div>
+<div class="line"><a id="l01643" name="l01643"></a><span class="lineno"> 1643</span>        <span class="keywordflow">return</span> Returned{std::unexpect, *std::move(accumulated)};</div>
 <div class="line"><a id="l01644" name="l01644"></a><span class="lineno"> 1644</span>    }</div>
 <div class="line"><a id="l01645" name="l01645"></a><span class="lineno"> 1645</span>    <span class="keywordflow">return</span> detail::invoke_into_expected&lt;Returned&gt;(</div>
 <div class="line"><a id="l01646" name="l01646"></a><span class="lineno"> 1646</span>        function, detail::operand_value(operands)...);</div>
@@ -1443,7 +1443,7 @@ $(document).ready(function(){initNavTree('expected_8hpp_source.html',''); initRe
 <div class="line"><a id="l01725" name="l01725"></a><span class="lineno"> 1725</span>        detail::accumulate_failures&lt;Joined&gt;(extract_failure, operands...);</div>
 <div class="line"><a id="l01726" name="l01726"></a><span class="lineno"> 1726</span> </div>
 <div class="line"><a id="l01727" name="l01727"></a><span class="lineno"> 1727</span>    <span class="keywordflow">if</span> (accumulated.has_value()) {</div>
-<div class="line"><a id="l01728" name="l01728"></a><span class="lineno"> 1728</span>        <span class="keywordflow">return</span> Returned{std::unexpect, std::move(*accumulated)};</div>
+<div class="line"><a id="l01728" name="l01728"></a><span class="lineno"> 1728</span>        <span class="keywordflow">return</span> Returned{std::unexpect, *std::move(accumulated)};</div>
 <div class="line"><a id="l01729" name="l01729"></a><span class="lineno"> 1729</span>    }</div>
 <div class="line"><a id="l01730" name="l01730"></a><span class="lineno"> 1730</span>    <span class="keywordflow">return</span> detail::invoke_into_expected&lt;Returned&gt;(</div>
 <div class="line"><a id="l01731" name="l01731"></a><span class="lineno"> 1731</span>        function, detail::operand_value(operands)...);</div>
@@ -1518,7 +1518,7 @@ $(document).ready(function(){initNavTree('expected_8hpp_source.html',''); initRe
 <div class="line"><a id="l01803" name="l01803"></a><span class="lineno"> 1803</span>    <span class="keywordflow">if</span> <span class="keyword">constexpr</span> (std::is_void_v&lt;typename Continuation::value_type&gt;) {</div>
 <div class="line"><a id="l01804" name="l01804"></a><span class="lineno"> 1804</span>        <span class="keywordflow">return</span> Returned{};</div>
 <div class="line"><a id="l01805" name="l01805"></a><span class="lineno"> 1805</span>    } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l01806" name="l01806"></a><span class="lineno"> 1806</span>        <span class="keywordflow">return</span> Returned{std::move(*produced)};</div>
+<div class="line"><a id="l01806" name="l01806"></a><span class="lineno"> 1806</span>        <span class="keywordflow">return</span> Returned{*std::move(produced)};</div>
 <div class="line"><a id="l01807" name="l01807"></a><span class="lineno"> 1807</span>    }</div>
 <div class="line"><a id="l01808" name="l01808"></a><span class="lineno"> 1808</span>}</div>
 <div class="line"><a id="l01809" name="l01809"></a><span class="lineno"> 1809</span> </div>
@@ -1531,10 +1531,10 @@ $(document).ready(function(){initNavTree('expected_8hpp_source.html',''); initRe
 <div class="ttc" id="agrade_8hpp_html"><div class="ttname"><a href="grade_8hpp.html">grade.hpp</a></div></div>
 <div class="ttc" id="amonad_8hpp_html"><div class="ttname"><a href="monad_8hpp.html">monad.hpp</a></div></div>
 <div class="ttc" id="anamespacebeman_1_1transpose_html"><div class="ttname"><a href="namespacebeman_1_1transpose.html">beman::transpose</a></div><div class="ttdoc">The grade algebra: framework vocabulary only.</div><div class="ttdef"><b>Definition:</b> finger_tree_foldable.hpp:50</div></div>
-<div class="ttc" id="anamespacebeman_1_1transpose_html_a658e421e9c5d859845784eefcf0b5289"><div class="ttname"><a href="namespacebeman_1_1transpose.html#a658e421e9c5d859845784eefcf0b5289">beman::transpose::alt</a></div><div class="ttdeci">constexpr alt_fn alt</div><div class="ttdoc">Disjunction: alt(a, b, ...), the leftmost operand holding a value.</div><div class="ttdef"><b>Definition:</b> alternative.hpp:221</div></div>
+<div class="ttc" id="anamespacebeman_1_1transpose_html_a658e421e9c5d859845784eefcf0b5289"><div class="ttname"><a href="namespacebeman_1_1transpose.html#a658e421e9c5d859845784eefcf0b5289">beman::transpose::alt</a></div><div class="ttdeci">constexpr alt_fn alt</div><div class="ttdoc">Disjunction: alt(a, b, ...), the leftmost operand holding a value.</div><div class="ttdef"><b>Definition:</b> alternative.hpp:240</div></div>
 <div class="ttc" id="anamespacebeman_1_1transpose_html_a66c285a86cc3624bc83fefd648e57df4"><div class="ttname"><a href="namespacebeman_1_1transpose.html#a66c285a86cc3624bc83fefd648e57df4">beman::transpose::invoke</a></div><div class="ttdeci">constexpr invoke_fn invoke</div><div class="ttdef"><b>Definition:</b> apply.hpp:968</div></div>
 <div class="ttc" id="anamespacebeman_1_1transpose_html_a85859198f3d71504d907ae4fbb73ac68"><div class="ttname"><a href="namespacebeman_1_1transpose.html#a85859198f3d71504d907ae4fbb73ac68">beman::transpose::raise</a></div><div class="ttdeci">constexpr raise_fn&lt; CONTEXT &gt; raise</div><div class="ttdef"><b>Definition:</b> apply.hpp:976</div></div>
-<div class="ttc" id="anamespacebeman_1_1transpose_html_a8e88a987eaa791484826781501eef3a9"><div class="ttname"><a href="namespacebeman_1_1transpose.html#a8e88a987eaa791484826781501eef3a9">beman::transpose::is_expected_v</a></div><div class="ttdeci">constexpr bool is_expected_v</div><div class="ttdoc">Whether T is a specialization of std::expected.</div><div class="ttdef"><b>Definition:</b> error_set.hpp:786</div></div>
+<div class="ttc" id="anamespacebeman_1_1transpose_html_a8e88a987eaa791484826781501eef3a9"><div class="ttname"><a href="namespacebeman_1_1transpose.html#a8e88a987eaa791484826781501eef3a9">beman::transpose::is_expected_v</a></div><div class="ttdeci">constexpr bool is_expected_v</div><div class="ttdoc">Whether T is a specialization of std::expected.</div><div class="ttdef"><b>Definition:</b> error_set.hpp:797</div></div>
 <div class="ttc" id="anamespacebeman_1_1transpose_html_a992d04f499d7f764ece410aa4887c16a"><div class="ttname"><a href="namespacebeman_1_1transpose.html#a992d04f499d7f764ece410aa4887c16a">beman::transpose::rebind_grade_t</a></div><div class="ttdeci">typename rebind_grade&lt; CONTEXT, GRADE &gt;::type rebind_grade_t</div><div class="ttdef"><b>Definition:</b> grade.hpp:88</div></div>
 <div class="ttc" id="anamespacebeman_1_1transpose_html_a9ce465f427e17e5009fc088ce0db2ef7"><div class="ttname"><a href="namespacebeman_1_1transpose.html#a9ce465f427e17e5009fc088ce0db2ef7">beman::transpose::bind</a></div><div class="ttdeci">constexpr bind_fn bind</div><div class="ttdoc">Sequential composition: bind(ma, f).</div><div class="ttdef"><b>Definition:</b> monad.hpp:645</div></div>
 <div class="ttc" id="anamespacebeman_1_1transpose_html_ad69281e3689121b8f7f023021d7423d2"><div class="ttname"><a href="namespacebeman_1_1transpose.html#ad69281e3689121b8f7f023021d7423d2">beman::transpose::pure</a></div><div class="ttdeci">constexpr pure_fn&lt; CONTEXT &gt; pure</div><div class="ttdef"><b>Definition:</b> apply.hpp:973</div></div>

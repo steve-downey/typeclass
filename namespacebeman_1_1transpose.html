@@ -661,6 +661,10 @@ Variables</h2></td></tr>
 <tr class="memitem:a332895d834b75315e890a1b40d36bf6c"><td class="memTemplItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacebeman_1_1transpose.html#a332895d834b75315e890a1b40d36bf6c">error_set_nothrow_invocable_v</a></td></tr>
 <tr class="memdesc:a332895d834b75315e890a1b40d36bf6c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether HANDLER is invocable on an rvalue of every one of TYPES without throwing.  <br /></td></tr>
 <tr class="separator:a332895d834b75315e890a1b40d36bf6c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab0de43cb36b59f0d2e3373af5aa5d3af"><td class="memTemplParams" colspan="2">template&lt;class HANDLER , class... TYPES&gt; </td></tr>
+<tr class="memitem:ab0de43cb36b59f0d2e3373af5aa5d3af"><td class="memTemplItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacebeman_1_1transpose.html#ab0de43cb36b59f0d2e3373af5aa5d3af">error_set_nothrow_decay_v</a></td></tr>
+<tr class="memdesc:ab0de43cb36b59f0d2e3373af5aa5d3af"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether, for every one of TYPES, what HANDLER returns when invoked on an rvalue of it is a value, or a reference whose referent copies to a value without throwing.  <br /></td></tr>
+<tr class="separator:ab0de43cb36b59f0d2e3373af5aa5d3af"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae3901ea7390334a5b703dd749acdd912"><td class="memTemplParams" colspan="2">template&lt;class LEFT , class RIGHT &gt; </td></tr>
 <tr class="memitem:ae3901ea7390334a5b703dd749acdd912"><td class="memTemplItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="namespacebeman_1_1transpose.html#ae3901ea7390334a5b703dd749acdd912">error_set_subsumes_v</a> = false</td></tr>
 <tr class="separator:ae3901ea7390334a5b703dd749acdd912"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -2137,6 +2141,38 @@ template&lt;class HANDLER , class... TYPES&gt; </div>
 <div class="line">    (std::is_nothrow_invocable_v&lt;HANDLER, TYPES&gt; &amp;&amp; ...)</div>
 </div><!-- fragment -->
 <p>Whether HANDLER is invocable on an rvalue of every one of TYPES without throwing. </p>
+
+</div>
+</div>
+<a id="ab0de43cb36b59f0d2e3373af5aa5d3af" name="ab0de43cb36b59f0d2e3373af5aa5d3af"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab0de43cb36b59f0d2e3373af5aa5d3af">&#9670;&#160;</a></span>error_set_nothrow_decay_v</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class HANDLER , class... TYPES&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">constexpr bool beman::transpose::error_set_nothrow_decay_v</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<b>Initial value:</b><div class="fragment"><div class="line">=</div>
+<div class="line">    ((!std::is_reference_v&lt;std::invoke_result_t&lt;HANDLER, TYPES&gt;&gt; ||</div>
+<div class="line">      std::is_nothrow_constructible_v&lt;</div>
+<div class="line">          std::decay_t&lt;std::invoke_result_t&lt;HANDLER, TYPES&gt;&gt;,</div>
+<div class="line">          std::invoke_result_t&lt;HANDLER, TYPES&gt;&gt;) &amp;&amp;</div>
+<div class="line">     ...)</div>
+</div><!-- fragment -->
+<p>Whether, for every one of TYPES, what HANDLER returns when invoked on an rvalue of it is a value, or a reference whose referent copies to a value without throwing. </p>
 
 </div>
 </div>

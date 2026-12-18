@@ -31,6 +31,7 @@ var error__set_8hpp =
     [ "error_set_nothrow_copy_v", "error__set_8hpp.html#ae463752a1cbc0a8ac67962a6165c94ee", null ],
     [ "error_set_nothrow_move_v", "error__set_8hpp.html#ad4bb4eefa708c3b35f19e164b9ec034d", null ],
     [ "error_set_nothrow_invocable_v", "error__set_8hpp.html#a332895d834b75315e890a1b40d36bf6c", null ],
+    [ "error_set_nothrow_decay_v", "error__set_8hpp.html#ab0de43cb36b59f0d2e3373af5aa5d3af", null ],
     [ "error_set_subsumes_v", "error__set_8hpp.html#ae3901ea7390334a5b703dd749acdd912", null ],
     [ "error_set_subsumes_v< error_set_of< LEFT... >, error_set_of< RIGHT... > >", "error__set_8hpp.html#aded4f5417d638be93d81d5062efd655c", null ],
     [ "is_expected_v", "error__set_8hpp.html#a8e88a987eaa791484826781501eef3a9", null ]
