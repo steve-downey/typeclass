@@ -63,6 +63,15 @@ if(BEMAN_TYPECLASS_USE_MODULES)
     set(CMAKE_CXX_SCAN_FOR_MODULES ON)
 endif()
 
+# beman.optional and beman.expected are vendored as git subtrees; see
+# docs/vendoring.md. They come before this project's own infra include on
+# purpose: each carries its own copy of beman-install-library.cmake, CMake
+# functions are global, and the definition included last is the one a later
+# call gets. SYSTEM, so that a warning in a vendored header is not reported
+# against the code here that includes it.
+add_subdirectory(vendor/optional SYSTEM)
+add_subdirectory(vendor/expected SYSTEM)
+
 # for find of beman_install_library and configure_build_telemetry
 include(infra/cmake/beman-install-library.cmake)
 include(infra/cmake/BuildTelemetryConfig.cmake)

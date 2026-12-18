@@ -1,6 +1,6 @@
 # STATUS — cross-repo work board
 
-Updated: 2026-11-17. The per-repository entries below retain their historical
+Updated: 2026-11-20. The per-repository entries below retain their historical
 status; the current coherence work is tracked separately here.
 
 ## Current coherence work
@@ -39,6 +39,27 @@ them need a ruling from Steve before any code; see its
 7. Close the cross-component validation, packaging, and documentation gates.
 
 Implementation stages and their dependencies are specified in the plan.
+
+## Reference semantics
+
+The [reference semantics plan](reference-semantics-plan.md), on branch
+`reference-semantics`, makes the three libraries correct for `optional<T&>`
+and `expected<T&, E>`. beman.optional and beman.expected are vendored as the
+models ([vendoring](../vendoring.md)). Stages
+[vendoring](reference-semantics-plan.md#vendoring),
+[model-pin](reference-semantics-plan.md#model-pin),
+[current-state](reference-semantics-plan.md#current-state),
+[soft-failure](reference-semantics-plan.md#soft-failure) and
+[shallow-move](reference-semantics-plan.md#shallow-move) are done. Everything
+after them waits on the open questions the plan links:
+nine in [`docs/transpose/decisions.md`](../transpose/decisions.md), starting
+at [context-family-keying](../transpose/decisions.md#context-family-keying),
+and five in the plan's own [questions](reference-semantics-plan.md#questions).
+
+The rules for rebinding reference types themselves, apart from these
+libraries, are to be pulled out for wider discussion (Steve, 2026-12-01):
+[rebinding-reference-rules](../transpose/decisions.md#rebinding-reference-rules)
+indexes what has been worked out so far and what has not.
 
 ## Decisions needed from Steve (unblock markers: [S-n])
 

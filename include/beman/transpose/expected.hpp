@@ -1191,7 +1191,7 @@ constexpr auto expected_alt_select(EVIDENCE &evidence, FIRST &&first,
             }
         }
         if constexpr (sizeof...(REST) == 0) {
-            return RESULT{std::unexpect, std::move(*evidence)};
+            return RESULT{std::unexpect, *std::move(evidence)};
         } else {
             return expected_alt_select<RESULT, JOIN>(
                 evidence, std::forward<REST>(rest)...);
@@ -1333,7 +1333,7 @@ template <class FUNCTION, class... CARRIERS>
     (record_first_failure(operands), ...);
 
     if (failure.has_value()) {
-        return Returned{std::unexpect, std::move(*failure)};
+        return Returned{std::unexpect, *std::move(failure)};
     }
     return detail::invoke_into_expected<Returned>(
         function, detail::expected_forward_contained(
@@ -1399,7 +1399,7 @@ template <class FUNCTION, class... CARRIERS>
     (record_first_failure(operands), ...);
 
     if (failure.has_value()) {
-        return Returned{std::unexpect, std::move(*failure)};
+        return Returned{std::unexpect, *std::move(failure)};
     }
     return detail::invoke_into_expected<Returned>(
         function, detail::operand_value(operands)...);
@@ -1489,7 +1489,7 @@ template <class FUNCTION, class... CARRIERS>
     (record_first_failure(operands), ...);
 
     if (failure.has_value()) {
-        return Returned{std::unexpect, std::move(*failure)};
+        return Returned{std::unexpect, *std::move(failure)};
     }
     return detail::invoke_into_expected<Returned>(
         function, detail::operand_value(operands)...);
@@ -1573,7 +1573,7 @@ accumulating_expected_applicative_impl<VALUE_TYPE, ERROR_TYPE>::
         detail::accumulate_failures<ERROR_TYPE>(extract_failure, operands...);
 
     if (accumulated.has_value()) {
-        return Returned{std::unexpect, std::move(*accumulated)};
+        return Returned{std::unexpect, *std::move(accumulated)};
     }
     return detail::invoke_into_expected<Returned>(
         function, detail::expected_forward_contained(
@@ -1640,7 +1640,7 @@ accumulating_expected_applicative_impl<VALUE_TYPE, ERROR_TYPE>::invoke(
         detail::accumulate_failures<ERROR_TYPE>(extract_failure, operands...);
 
     if (accumulated.has_value()) {
-        return Returned{std::unexpect, std::move(*accumulated)};
+        return Returned{std::unexpect, *std::move(accumulated)};
     }
     return detail::invoke_into_expected<Returned>(
         function, detail::operand_value(operands)...);
@@ -1725,7 +1725,7 @@ accumulating_expected_applicative_impl<VALUE_TYPE, ERROR_TYPE>::invoke(
         detail::accumulate_failures<Joined>(extract_failure, operands...);
 
     if (accumulated.has_value()) {
-        return Returned{std::unexpect, std::move(*accumulated)};
+        return Returned{std::unexpect, *std::move(accumulated)};
     }
     return detail::invoke_into_expected<Returned>(
         function, detail::operand_value(operands)...);
@@ -1803,7 +1803,7 @@ template <class A, class F>
     if constexpr (std::is_void_v<typename Continuation::value_type>) {
         return Returned{};
     } else {
-        return Returned{std::move(*produced)};
+        return Returned{*std::move(produced)};
     }
 }
 
