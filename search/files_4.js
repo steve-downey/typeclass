@@ -1,6 +1,6 @@
 var searchData=
 [
-  ['finger_5ftree_2ehpp_0',['finger_tree.hpp',['../typeclass__tree__adapters_2finger__tree_8hpp.html',1,'(Global Namespace)'],['../fingertree_2tree_2finger__tree_8hpp.html',1,'(Global Namespace)']]],
+  ['finger_5ftree_2ehpp_0',['finger_tree.hpp',['../fingertree_2tree_2finger__tree_8hpp.html',1,'(Global Namespace)'],['../typeclass__tree__adapters_2finger__tree_8hpp.html',1,'(Global Namespace)']]],
   ['finger_5ftree_5ffoldable_2ehpp_1',['finger_tree_foldable.hpp',['../finger__tree__foldable_8hpp.html',1,'']]],
   ['finger_5ftree_5ffunctor_2ehpp_2',['finger_tree_functor.hpp',['../finger__tree__functor_8hpp.html',1,'']]],
   ['finger_5ftree_5finterval_5findex_2ehpp_3',['finger_tree_interval_index.hpp',['../finger__tree__interval__index_8hpp.html',1,'']]],
